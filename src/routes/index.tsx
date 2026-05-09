@@ -72,11 +72,14 @@ function buildResult(input: {
   const insentif = calcInsentifKinerja(input.hmOperasi, totalAbsensi);
   const bonusKehadiran = calcBonusKehadiran(totalAbsensi);
 
+  const tunjanganKehadiran = input.hariKerja * input.tunjanganUangHadir;
+
   const pendapatanGross =
     input.gajiPokok +
     overtime +
     insentif.total +
     bonusKehadiran +
+    tunjanganKehadiran +
     input.bonusSafety +
     input.pendapatanLain;
 
