@@ -143,6 +143,8 @@ function Index() {
         izin: num(izin),
         sakit: num(sakit),
         mangkir: num(mangkir),
+        hariKerja: num(hariKerja),
+        tunjanganUangHadir: num(tunjanganUangHadir),
         bonusSafety: num(bonusSafety),
         pendapatanLain: num(pendapatanLain),
         bpjsKesehatan: num(bpjsKesehatan),
