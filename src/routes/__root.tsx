@@ -73,10 +73,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Lovable App" },
-      { name: "description", content: "Lovable Generated Project" },
+      { name: "description", content: "Operator Pay Calc estimates HD operator salaries, calculating income and deductions for detailed payslips." },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Lovable Generated Project" },
+      { property: "og:description", content: "Operator Pay Calc estimates HD operator salaries, calculating income and deductions for detailed payslips." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
@@ -84,6 +84,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Gaji Operator HD" },
+      { name: "twitter:title", content: "Lovable App" },
+      { name: "twitter:description", content: "Operator Pay Calc estimates HD operator salaries, calculating income and deductions for detailed payslips." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/790a4c42-8880-4365-a408-3ac0a72947a9/id-preview-ac83c832--7b29079b-23ab-491a-897b-2d2c8fab402d.lovable.app-1778329235358.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/790a4c42-8880-4365-a408-3ac0a72947a9/id-preview-ac83c832--7b29079b-23ab-491a-897b-2d2c8fab402d.lovable.app-1778329235358.png" },
     ],
     links: [
       {
