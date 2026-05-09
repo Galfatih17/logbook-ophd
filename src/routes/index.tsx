@@ -60,6 +60,7 @@ function buildResult(input: {
   hariKerja: number;
   tunjanganUangHadir: number;
   bonusSafety: number;
+  rewardBestOperator: number;
   pendapatanLain: number;
   bpjsKesehatan: number;
   bpjsTK: number;
@@ -81,6 +82,7 @@ function buildResult(input: {
     bonusKehadiran +
     tunjanganKehadiran +
     input.bonusSafety +
+    input.rewardBestOperator +
     input.pendapatanLain;
 
   const bpjs = {
@@ -123,6 +125,7 @@ function Index() {
   const [hariKerja, setHariKerja] = useState("0");
   const [tunjanganUangHadir, setTunjanganUangHadir] = useState("0");
   const [bonusSafety, setBonusSafety] = useState("0");
+  const [rewardBestOperator, setRewardBestOperator] = useState("0");
   const [pendapatanLain, setPendapatanLain] = useState("0");
   const [bpjsKesehatan, setBpjsKesehatan] = useState("0");
   const [bpjsTK, setBpjsTK] = useState("0");
@@ -146,6 +149,7 @@ function Index() {
         hariKerja: num(hariKerja),
         tunjanganUangHadir: num(tunjanganUangHadir),
         bonusSafety: num(bonusSafety),
+        rewardBestOperator: num(rewardBestOperator),
         pendapatanLain: num(pendapatanLain),
         bpjsKesehatan: num(bpjsKesehatan),
         bpjsTK: num(bpjsTK),
@@ -195,6 +199,7 @@ function Index() {
           formatRupiah(result.tunjanganKehadiran),
         ],
         ["Bonus Safety", formatRupiah(result.input.bonusSafety)],
+        ["Reward Best Operator", formatRupiah(result.input.rewardBestOperator)],
         ["Pendapatan Lainnya", formatRupiah(result.input.pendapatanLain)],
         [
           { content: "Total Pendapatan (Gross)", styles: { fontStyle: "bold" } },
@@ -341,11 +346,14 @@ function Index() {
               <Input type="number" value={tunjanganUangHadir} onChange={(e) => setTunjanganUangHadir(e.target.value)} />
             </Field>
 
-            <Field label="H. Bonus Safety (Rp)">
-              <Input type="number" value={bonusSafety} onChange={(e) => setBonusSafety(e.target.value)} />
+            <Field label="H. Bonus Safety">
+              <RupiahInput value={bonusSafety} onChange={setBonusSafety} />
             </Field>
-            <Field label="I. Pendapatan Lainnya (Rp)">
-              <Input type="number" value={pendapatanLain} onChange={(e) => setPendapatanLain(e.target.value)} />
+            <Field label="I. Reward Best Operator">
+              <RupiahInput value={rewardBestOperator} onChange={setRewardBestOperator} />
+            </Field>
+            <Field label="J. Pendapatan Lainnya">
+              <RupiahInput value={pendapatanLain} onChange={setPendapatanLain} />
             </Field>
           </CardContent>
         </Card>
@@ -356,17 +364,17 @@ function Index() {
             <CardTitle className="text-destructive">II. Komponen Potongan</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <Field label="A. BPJS Kesehatan (Rp)">
-              <Input type="number" value={bpjsKesehatan} onChange={(e) => setBpjsKesehatan(e.target.value)} />
+            <Field label="A. BPJS Kesehatan">
+              <RupiahInput value={bpjsKesehatan} onChange={setBpjsKesehatan} />
             </Field>
-            <Field label="B. BPJS TK / JHT (Rp)">
-              <Input type="number" value={bpjsTK} onChange={(e) => setBpjsTK(e.target.value)} />
+            <Field label="B. BPJS TK / JHT">
+              <RupiahInput value={bpjsTK} onChange={setBpjsTK} />
             </Field>
-            <Field label="C. Asuransi Pensiun (Rp)">
-              <Input type="number" value={asuransiPensiun} onChange={(e) => setAsuransiPensiun(e.target.value)} />
+            <Field label="C. Asuransi Pensiun">
+              <RupiahInput value={asuransiPensiun} onChange={setAsuransiPensiun} />
             </Field>
-            <Field label="D. Potongan Lainnya (Rp)">
-              <Input type="number" value={potonganLain} onChange={(e) => setPotonganLain(e.target.value)} />
+            <Field label="D. Potongan Lainnya">
+              <RupiahInput value={potonganLain} onChange={setPotonganLain} />
             </Field>
             <Field label="E. Pajak PPh21 (%)">
               <Input type="number" value={persenPajak} onChange={(e) => setPersenPajak(e.target.value)} />
@@ -396,6 +404,23 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     <div className="space-y-1.5">
       <Label className="text-xs font-medium text-muted-foreground">{label}</Label>
       {children}
+    </div>
+  );
+}
+
+function RupiahInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+        Rp
+      </span>
+      <Input
+        inputMode="numeric"
+        className="pl-9 tabular-nums"
+        value={value && value !== "0" ? Number(value).toLocaleString("id-ID") : value === "0" ? "0" : ""}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
+        placeholder="0"
+      />
     </div>
   );
 }
@@ -446,6 +471,7 @@ function SlipGaji({ result }: { result: Result }) {
             value={formatRupiah(result.tunjanganKehadiran)}
           />
           <Row label="Bonus Safety" value={formatRupiah(result.input.bonusSafety)} />
+          <Row label="Reward Best Operator" value={formatRupiah(result.input.rewardBestOperator)} />
           <Row label="Pendapatan Lainnya" value={formatRupiah(result.input.pendapatanLain)} />
           <Separator className="my-2" />
           <Row label="Total Pendapatan (Gross)" value={formatRupiah(result.pendapatanGross)} bold />
