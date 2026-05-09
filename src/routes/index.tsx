@@ -57,6 +57,8 @@ function buildResult(input: {
   izin: number;
   sakit: number;
   mangkir: number;
+  hariKerja: number;
+  tunjanganUangHadir: number;
   bonusSafety: number;
   pendapatanLain: number;
   bpjsKesehatan: number;
