@@ -82,6 +82,7 @@ function buildResult(input: {
     bonusKehadiran +
     tunjanganKehadiran +
     input.bonusSafety +
+    input.rewardBestOperator +
     input.pendapatanLain;
 
   const bpjs = {
