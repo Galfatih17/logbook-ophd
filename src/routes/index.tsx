@@ -199,6 +199,7 @@ function Index() {
           formatRupiah(result.tunjanganKehadiran),
         ],
         ["Bonus Safety", formatRupiah(result.input.bonusSafety)],
+        ["Reward Best Operator", formatRupiah(result.input.rewardBestOperator)],
         ["Pendapatan Lainnya", formatRupiah(result.input.pendapatanLain)],
         [
           { content: "Total Pendapatan (Gross)", styles: { fontStyle: "bold" } },
