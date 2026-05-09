@@ -190,6 +190,10 @@ function Index() {
           formatRupiah(result.insentif.total),
         ],
         ["Bonus Kehadiran", formatRupiah(result.bonusKehadiran)],
+        [
+          `Tunjangan Kehadiran (${result.input.hariKerja} hari × ${formatRupiah(result.input.tunjanganUangHadir)})`,
+          formatRupiah(result.tunjanganKehadiran),
+        ],
         ["Bonus Safety", formatRupiah(result.input.bonusSafety)],
         ["Pendapatan Lainnya", formatRupiah(result.input.pendapatanLain)],
         [
