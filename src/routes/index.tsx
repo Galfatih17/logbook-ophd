@@ -57,6 +57,8 @@ function buildResult(input: {
   izin: number;
   sakit: number;
   mangkir: number;
+  hariKerja: number;
+  tunjanganUangHadir: number;
   bonusSafety: number;
   pendapatanLain: number;
   bpjsKesehatan: number;
@@ -70,11 +72,14 @@ function buildResult(input: {
   const insentif = calcInsentifKinerja(input.hmOperasi, totalAbsensi);
   const bonusKehadiran = calcBonusKehadiran(totalAbsensi);
 
+  const tunjanganKehadiran = input.hariKerja * input.tunjanganUangHadir;
+
   const pendapatanGross =
     input.gajiPokok +
     overtime +
     insentif.total +
     bonusKehadiran +
+    tunjanganKehadiran +
     input.bonusSafety +
     input.pendapatanLain;
 
@@ -96,6 +101,7 @@ function buildResult(input: {
     totalAbsensi,
     insentif,
     bonusKehadiran,
+    tunjanganKehadiran,
     pendapatanGross,
     bpjs,
     pajak,
@@ -114,6 +120,8 @@ function Index() {
   const [izin, setIzin] = useState("0");
   const [sakit, setSakit] = useState("0");
   const [mangkir, setMangkir] = useState("0");
+  const [hariKerja, setHariKerja] = useState("0");
+  const [tunjanganUangHadir, setTunjanganUangHadir] = useState("0");
   const [bonusSafety, setBonusSafety] = useState("0");
   const [pendapatanLain, setPendapatanLain] = useState("0");
   const [bpjsKesehatan, setBpjsKesehatan] = useState("0");
@@ -135,6 +143,8 @@ function Index() {
         izin: num(izin),
         sakit: num(sakit),
         mangkir: num(mangkir),
+        hariKerja: num(hariKerja),
+        tunjanganUangHadir: num(tunjanganUangHadir),
         bonusSafety: num(bonusSafety),
         pendapatanLain: num(pendapatanLain),
         bpjsKesehatan: num(bpjsKesehatan),
@@ -180,6 +190,10 @@ function Index() {
           formatRupiah(result.insentif.total),
         ],
         ["Bonus Kehadiran", formatRupiah(result.bonusKehadiran)],
+        [
+          `Tunjangan Kehadiran (${result.input.hariKerja} hari × ${formatRupiah(result.input.tunjanganUangHadir)})`,
+          formatRupiah(result.tunjanganKehadiran),
+        ],
         ["Bonus Safety", formatRupiah(result.input.bonusSafety)],
         ["Pendapatan Lainnya", formatRupiah(result.input.pendapatanLain)],
         [
@@ -277,8 +291,19 @@ function Index() {
             <CardTitle className="text-primary">I. Komponen Pendapatan</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <Field label="A. Gaji Pokok (Rp)">
-              <Input type="number" value={gajiPokok} onChange={(e) => setGajiPokok(e.target.value)} />
+            <Field label="A. Gaji Pokok">
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                  Rp
+                </span>
+                <Input
+                  inputMode="numeric"
+                  className="pl-9 tabular-nums"
+                  value={gajiPokok ? Number(gajiPokok).toLocaleString("id-ID") : ""}
+                  onChange={(e) => setGajiPokok(e.target.value.replace(/\D/g, ""))}
+                  placeholder="0"
+                />
+              </div>
             </Field>
 
             <Field label="B. Total Overtime / bulan (jam)">
@@ -309,10 +334,17 @@ function Index() {
               pencapaian HM terhadap target 180 jam dan total absensi.
             </div>
 
-            <Field label="F. Bonus Safety (Rp)">
+            <Field label="F. Hari Kerja (hari)">
+              <Input type="number" value={hariKerja} onChange={(e) => setHariKerja(e.target.value)} />
+            </Field>
+            <Field label="G. Tunjangan Uang Hadir / hari (Rp)">
+              <Input type="number" value={tunjanganUangHadir} onChange={(e) => setTunjanganUangHadir(e.target.value)} />
+            </Field>
+
+            <Field label="H. Bonus Safety (Rp)">
               <Input type="number" value={bonusSafety} onChange={(e) => setBonusSafety(e.target.value)} />
             </Field>
-            <Field label="G. Pendapatan Lainnya (Rp)">
+            <Field label="I. Pendapatan Lainnya (Rp)">
               <Input type="number" value={pendapatanLain} onChange={(e) => setPendapatanLain(e.target.value)} />
             </Field>
           </CardContent>
@@ -408,6 +440,11 @@ function SlipGaji({ result }: { result: Result }) {
             value={formatRupiah(result.insentif.total)}
           />
           <Row label="Bonus Kehadiran" value={formatRupiah(result.bonusKehadiran)} />
+          <Row
+            label="Tunjangan Kehadiran"
+            sub={`${result.input.hariKerja} hari × ${formatRupiah(result.input.tunjanganUangHadir)}`}
+            value={formatRupiah(result.tunjanganKehadiran)}
+          />
           <Row label="Bonus Safety" value={formatRupiah(result.input.bonusSafety)} />
           <Row label="Pendapatan Lainnya" value={formatRupiah(result.input.pendapatanLain)} />
           <Separator className="my-2" />
