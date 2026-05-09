@@ -346,11 +346,14 @@ function Index() {
               <Input type="number" value={tunjanganUangHadir} onChange={(e) => setTunjanganUangHadir(e.target.value)} />
             </Field>
 
-            <Field label="H. Bonus Safety (Rp)">
-              <Input type="number" value={bonusSafety} onChange={(e) => setBonusSafety(e.target.value)} />
+            <Field label="H. Bonus Safety">
+              <RupiahInput value={bonusSafety} onChange={setBonusSafety} />
             </Field>
-            <Field label="I. Pendapatan Lainnya (Rp)">
-              <Input type="number" value={pendapatanLain} onChange={(e) => setPendapatanLain(e.target.value)} />
+            <Field label="I. Reward Best Operator">
+              <RupiahInput value={rewardBestOperator} onChange={setRewardBestOperator} />
+            </Field>
+            <Field label="J. Pendapatan Lainnya">
+              <RupiahInput value={pendapatanLain} onChange={setPendapatanLain} />
             </Field>
           </CardContent>
         </Card>
