@@ -471,6 +471,7 @@ function SlipGaji({ result }: { result: Result }) {
             value={formatRupiah(result.tunjanganKehadiran)}
           />
           <Row label="Bonus Safety" value={formatRupiah(result.input.bonusSafety)} />
+          <Row label="Reward Best Operator" value={formatRupiah(result.input.rewardBestOperator)} />
           <Row label="Pendapatan Lainnya" value={formatRupiah(result.input.pendapatanLain)} />
           <Separator className="my-2" />
           <Row label="Total Pendapatan (Gross)" value={formatRupiah(result.pendapatanGross)} bold />
