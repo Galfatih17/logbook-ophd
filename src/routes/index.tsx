@@ -287,8 +287,19 @@ function Index() {
             <CardTitle className="text-primary">I. Komponen Pendapatan</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <Field label="A. Gaji Pokok (Rp)">
-              <Input type="number" value={gajiPokok} onChange={(e) => setGajiPokok(e.target.value)} />
+            <Field label="A. Gaji Pokok">
+              <div className="relative">
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                  Rp
+                </span>
+                <Input
+                  inputMode="numeric"
+                  className="pl-9 tabular-nums"
+                  value={gajiPokok ? Number(gajiPokok).toLocaleString("id-ID") : ""}
+                  onChange={(e) => setGajiPokok(e.target.value.replace(/\D/g, ""))}
+                  placeholder="0"
+                />
+              </div>
             </Field>
 
             <Field label="B. Total Overtime / bulan (jam)">
@@ -319,10 +330,17 @@ function Index() {
               pencapaian HM terhadap target 180 jam dan total absensi.
             </div>
 
-            <Field label="F. Bonus Safety (Rp)">
+            <Field label="F. Hari Kerja (hari)">
+              <Input type="number" value={hariKerja} onChange={(e) => setHariKerja(e.target.value)} />
+            </Field>
+            <Field label="G. Tunjangan Uang Hadir / hari (Rp)">
+              <Input type="number" value={tunjanganUangHadir} onChange={(e) => setTunjanganUangHadir(e.target.value)} />
+            </Field>
+
+            <Field label="H. Bonus Safety (Rp)">
               <Input type="number" value={bonusSafety} onChange={(e) => setBonusSafety(e.target.value)} />
             </Field>
-            <Field label="G. Pendapatan Lainnya (Rp)">
+            <Field label="I. Pendapatan Lainnya (Rp)">
               <Input type="number" value={pendapatanLain} onChange={(e) => setPendapatanLain(e.target.value)} />
             </Field>
           </CardContent>
