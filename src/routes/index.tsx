@@ -116,22 +116,22 @@ function Index() {
   const [nama, setNama] = useState("");
   const [nik, setNik] = useState("");
   const [status, setStatus] = useState<MaritalStatus>("TK/0");
-  const [gajiPokok, setGajiPokok] = useState("5000000");
-  const [jamOT, setJamOT] = useState("0");
-  const [hmOperasi, setHmOperasi] = useState("0");
-  const [izin, setIzin] = useState("0");
-  const [sakit, setSakit] = useState("0");
-  const [mangkir, setMangkir] = useState("0");
-  const [hariKerja, setHariKerja] = useState("0");
-  const [tunjanganUangHadir, setTunjanganUangHadir] = useState("0");
-  const [bonusSafety, setBonusSafety] = useState("0");
-  const [rewardBestOperator, setRewardBestOperator] = useState("0");
-  const [pendapatanLain, setPendapatanLain] = useState("0");
-  const [bpjsKesehatan, setBpjsKesehatan] = useState("0");
-  const [bpjsTK, setBpjsTK] = useState("0");
-  const [asuransiPensiun, setAsuransiPensiun] = useState("0");
-  const [potonganLain, setPotonganLain] = useState("0");
-  const [persenPajak, setPersenPajak] = useState("5");
+  const [gajiPokok, setGajiPokok] = useState("");
+  const [jamOT, setJamOT] = useState("");
+  const [hmOperasi, setHmOperasi] = useState("");
+  const [izin, setIzin] = useState("");
+  const [sakit, setSakit] = useState("");
+  const [mangkir, setMangkir] = useState("");
+  const [hariKerja, setHariKerja] = useState("");
+  const [tunjanganUangHadir, setTunjanganUangHadir] = useState("");
+  const [bonusSafety, setBonusSafety] = useState("");
+  const [rewardBestOperator, setRewardBestOperator] = useState("");
+  const [pendapatanLain, setPendapatanLain] = useState("");
+  const [bpjsKesehatan, setBpjsKesehatan] = useState("");
+  const [bpjsTK, setBpjsTK] = useState("");
+  const [asuransiPensiun, setAsuransiPensiun] = useState("");
+  const [potonganLain, setPotonganLain] = useState("");
+  const [persenPajak, setPersenPajak] = useState("");
   const [result, setResult] = useState<Result | null>(null);
 
   const handleHitung = () => {
@@ -417,7 +417,7 @@ function RupiahInput({ value, onChange }: { value: string; onChange: (v: string)
       <Input
         inputMode="numeric"
         className="pl-9 tabular-nums"
-        value={value && value !== "0" ? Number(value).toLocaleString("id-ID") : value === "0" ? "0" : ""}
+        value={value ? Number(value).toLocaleString("id-ID") : ""}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
         placeholder="0"
       />
