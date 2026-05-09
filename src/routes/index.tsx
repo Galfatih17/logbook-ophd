@@ -120,6 +120,8 @@ function Index() {
   const [izin, setIzin] = useState("0");
   const [sakit, setSakit] = useState("0");
   const [mangkir, setMangkir] = useState("0");
+  const [hariKerja, setHariKerja] = useState("0");
+  const [tunjanganUangHadir, setTunjanganUangHadir] = useState("0");
   const [bonusSafety, setBonusSafety] = useState("0");
   const [pendapatanLain, setPendapatanLain] = useState("0");
   const [bpjsKesehatan, setBpjsKesehatan] = useState("0");
