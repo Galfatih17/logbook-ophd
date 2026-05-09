@@ -59,6 +59,9 @@ function buildResult(input: {
   mangkir: number;
   bonusSafety: number;
   pendapatanLain: number;
+  bpjsKesehatan: number;
+  bpjsTK: number;
+  asuransiPensiun: number;
   potonganLain: number;
   persenPajak: number;
 }) {
@@ -75,7 +78,11 @@ function buildResult(input: {
     input.bonusSafety +
     input.pendapatanLain;
 
-  const bpjs = calcBPJS(input.gajiPokok);
+  const bpjs = {
+    kesehatan: input.bpjsKesehatan,
+    tenagaKerja: input.bpjsTK,
+    pensiun: input.asuransiPensiun,
+  };
   const pajak = calcPajak(pendapatanGross * 12, input.status, input.persenPajak) / 12;
 
   const totalPotongan =
