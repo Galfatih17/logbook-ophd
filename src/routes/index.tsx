@@ -109,14 +109,12 @@ function Index() {
   const [mangkir, setMangkir] = useState("0");
   const [bonusSafety, setBonusSafety] = useState("0");
   const [pendapatanLain, setPendapatanLain] = useState("0");
+  const [bpjsKesehatan, setBpjsKesehatan] = useState("0");
+  const [bpjsTK, setBpjsTK] = useState("0");
+  const [asuransiPensiun, setAsuransiPensiun] = useState("0");
   const [potonganLain, setPotonganLain] = useState("0");
   const [persenPajak, setPersenPajak] = useState("5");
   const [result, setResult] = useState<Result | null>(null);
-
-  const overtimePreview = useMemo(
-    () => calcOvertimeAmount(num(gajiPokok), num(jamOT)),
-    [gajiPokok, jamOT],
-  );
 
   const handleHitung = () => {
     setResult(
