@@ -194,9 +194,9 @@ function Index() {
     autoTable(doc, {
       head: [["POTONGAN", "Jumlah"]],
       body: [
-        ["BPJS Kesehatan (1%)", formatRupiah(result.bpjs.kesehatan)],
-        ["BPJS TK / JHT (2%)", formatRupiah(result.bpjs.tenagaKerja)],
-        ["Asuransi Pensiun (1%)", formatRupiah(result.bpjs.pensiun)],
+        ["BPJS Kesehatan", formatRupiah(result.bpjs.kesehatan)],
+        ["BPJS TK / JHT", formatRupiah(result.bpjs.tenagaKerja)],
+        ["Asuransi Pensiun", formatRupiah(result.bpjs.pensiun)],
         ["Potongan Lainnya", formatRupiah(result.input.potonganLain)],
         [
           `Pajak PPh21 (${result.input.persenPajak}%) - PTKP ${result.input.status}`,
