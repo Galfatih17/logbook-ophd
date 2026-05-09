@@ -101,6 +101,7 @@ function buildResult(input: {
     totalAbsensi,
     insentif,
     bonusKehadiran,
+    tunjanganKehadiran,
     pendapatanGross,
     bpjs,
     pajak,
