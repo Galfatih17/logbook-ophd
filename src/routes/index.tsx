@@ -59,6 +59,9 @@ function buildResult(input: {
   mangkir: number;
   bonusSafety: number;
   pendapatanLain: number;
+  bpjsKesehatan: number;
+  bpjsTK: number;
+  asuransiPensiun: number;
   potonganLain: number;
   persenPajak: number;
 }) {
@@ -75,7 +78,11 @@ function buildResult(input: {
     input.bonusSafety +
     input.pendapatanLain;
 
-  const bpjs = calcBPJS(input.gajiPokok);
+  const bpjs = {
+    kesehatan: input.bpjsKesehatan,
+    tenagaKerja: input.bpjsTK,
+    pensiun: input.asuransiPensiun,
+  };
   const pajak = calcPajak(pendapatanGross * 12, input.status, input.persenPajak) / 12;
 
   const totalPotongan =
@@ -109,14 +116,12 @@ function Index() {
   const [mangkir, setMangkir] = useState("0");
   const [bonusSafety, setBonusSafety] = useState("0");
   const [pendapatanLain, setPendapatanLain] = useState("0");
+  const [bpjsKesehatan, setBpjsKesehatan] = useState("0");
+  const [bpjsTK, setBpjsTK] = useState("0");
+  const [asuransiPensiun, setAsuransiPensiun] = useState("0");
   const [potonganLain, setPotonganLain] = useState("0");
   const [persenPajak, setPersenPajak] = useState("5");
   const [result, setResult] = useState<Result | null>(null);
-
-  const overtimePreview = useMemo(
-    () => calcOvertimeAmount(num(gajiPokok), num(jamOT)),
-    [gajiPokok, jamOT],
-  );
 
   const handleHitung = () => {
     setResult(
@@ -132,6 +137,9 @@ function Index() {
         mangkir: num(mangkir),
         bonusSafety: num(bonusSafety),
         pendapatanLain: num(pendapatanLain),
+        bpjsKesehatan: num(bpjsKesehatan),
+        bpjsTK: num(bpjsTK),
+        asuransiPensiun: num(asuransiPensiun),
         potonganLain: num(potonganLain),
         persenPajak: num(persenPajak),
       }),
@@ -186,9 +194,9 @@ function Index() {
     autoTable(doc, {
       head: [["POTONGAN", "Jumlah"]],
       body: [
-        ["BPJS Kesehatan (1%)", formatRupiah(result.bpjs.kesehatan)],
-        ["BPJS TK / JHT (2%)", formatRupiah(result.bpjs.tenagaKerja)],
-        ["Asuransi Pensiun (1%)", formatRupiah(result.bpjs.pensiun)],
+        ["BPJS Kesehatan", formatRupiah(result.bpjs.kesehatan)],
+        ["BPJS TK / JHT", formatRupiah(result.bpjs.tenagaKerja)],
+        ["Asuransi Pensiun", formatRupiah(result.bpjs.pensiun)],
         ["Potongan Lainnya", formatRupiah(result.input.potonganLain)],
         [
           `Pajak PPh21 (${result.input.persenPajak}%) - PTKP ${result.input.status}`,
@@ -273,14 +281,9 @@ function Index() {
               <Input type="number" value={gajiPokok} onChange={(e) => setGajiPokok(e.target.value)} />
             </Field>
 
-            <div className="grid grid-cols-2 gap-3 sm:col-span-2">
-              <Field label="B. Total Overtime / bulan (jam)">
-                <Input type="number" value={jamOT} onChange={(e) => setJamOT(e.target.value)} />
-              </Field>
-              <Field label="Nilai Overtime (Gaji Pokok / 173 × jam)">
-                <Input readOnly value={formatRupiah(overtimePreview)} className="bg-muted font-semibold" />
-              </Field>
-            </div>
+            <Field label="B. Total Overtime / bulan (jam)">
+              <Input type="number" value={jamOT} onChange={(e) => setJamOT(e.target.value)} />
+            </Field>
 
             <Field label="C. HM Operasi (jam, target 180/bulan)">
               <Input type="number" value={hmOperasi} onChange={(e) => setHmOperasi(e.target.value)} />
@@ -321,9 +324,15 @@ function Index() {
             <CardTitle className="text-destructive">II. Komponen Potongan</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2 rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
-              BPJS Kesehatan (1%), BPJS TK/JHT (2%), dan Pensiun (1%) dihitung otomatis dari Gaji Pokok.
-            </div>
+            <Field label="A. BPJS Kesehatan (Rp)">
+              <Input type="number" value={bpjsKesehatan} onChange={(e) => setBpjsKesehatan(e.target.value)} />
+            </Field>
+            <Field label="B. BPJS TK / JHT (Rp)">
+              <Input type="number" value={bpjsTK} onChange={(e) => setBpjsTK(e.target.value)} />
+            </Field>
+            <Field label="C. Asuransi Pensiun (Rp)">
+              <Input type="number" value={asuransiPensiun} onChange={(e) => setAsuransiPensiun(e.target.value)} />
+            </Field>
             <Field label="D. Potongan Lainnya (Rp)">
               <Input type="number" value={potonganLain} onChange={(e) => setPotonganLain(e.target.value)} />
             </Field>
@@ -408,9 +417,9 @@ function SlipGaji({ result }: { result: Result }) {
         <section>
           <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-destructive">Potongan</h3>
           <Separator className="mb-2" />
-          <Row label="BPJS Kesehatan (1%)" value={formatRupiah(result.bpjs.kesehatan)} />
-          <Row label="BPJS TK / JHT (2%)" value={formatRupiah(result.bpjs.tenagaKerja)} />
-          <Row label="Asuransi Pensiun (1%)" value={formatRupiah(result.bpjs.pensiun)} />
+          <Row label="BPJS Kesehatan" value={formatRupiah(result.bpjs.kesehatan)} />
+          <Row label="BPJS TK / JHT" value={formatRupiah(result.bpjs.tenagaKerja)} />
+          <Row label="Asuransi Pensiun" value={formatRupiah(result.bpjs.pensiun)} />
           <Row label="Potongan Lainnya" value={formatRupiah(result.input.potonganLain)} />
           <Row
             label={`Pajak PPh21 (${result.input.persenPajak}%)`}
