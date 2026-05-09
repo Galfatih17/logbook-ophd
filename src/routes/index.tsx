@@ -281,14 +281,9 @@ function Index() {
               <Input type="number" value={gajiPokok} onChange={(e) => setGajiPokok(e.target.value)} />
             </Field>
 
-            <div className="grid grid-cols-2 gap-3 sm:col-span-2">
-              <Field label="B. Total Overtime / bulan (jam)">
-                <Input type="number" value={jamOT} onChange={(e) => setJamOT(e.target.value)} />
-              </Field>
-              <Field label="Nilai Overtime (Gaji Pokok / 173 × jam)">
-                <Input readOnly value={formatRupiah(overtimePreview)} className="bg-muted font-semibold" />
-              </Field>
-            </div>
+            <Field label="B. Total Overtime / bulan (jam)">
+              <Input type="number" value={jamOT} onChange={(e) => setJamOT(e.target.value)} />
+            </Field>
 
             <Field label="C. HM Operasi (jam, target 180/bulan)">
               <Input type="number" value={hmOperasi} onChange={(e) => setHmOperasi(e.target.value)} />
