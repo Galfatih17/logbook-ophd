@@ -149,6 +149,7 @@ function Index() {
         hariKerja: num(hariKerja),
         tunjanganUangHadir: num(tunjanganUangHadir),
         bonusSafety: num(bonusSafety),
+        rewardBestOperator: num(rewardBestOperator),
         pendapatanLain: num(pendapatanLain),
         bpjsKesehatan: num(bpjsKesehatan),
         bpjsTK: num(bpjsTK),
