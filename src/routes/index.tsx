@@ -324,9 +324,15 @@ function Index() {
             <CardTitle className="text-destructive">II. Komponen Potongan</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2 rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
-              BPJS Kesehatan (1%), BPJS TK/JHT (2%), dan Pensiun (1%) dihitung otomatis dari Gaji Pokok.
-            </div>
+            <Field label="A. BPJS Kesehatan (Rp)">
+              <Input type="number" value={bpjsKesehatan} onChange={(e) => setBpjsKesehatan(e.target.value)} />
+            </Field>
+            <Field label="B. BPJS TK / JHT (Rp)">
+              <Input type="number" value={bpjsTK} onChange={(e) => setBpjsTK(e.target.value)} />
+            </Field>
+            <Field label="C. Asuransi Pensiun (Rp)">
+              <Input type="number" value={asuransiPensiun} onChange={(e) => setAsuransiPensiun(e.target.value)} />
+            </Field>
             <Field label="D. Potongan Lainnya (Rp)">
               <Input type="number" value={potonganLain} onChange={(e) => setPotonganLain(e.target.value)} />
             </Field>
