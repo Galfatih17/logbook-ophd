@@ -405,6 +405,23 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
+function RupiahInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+        Rp
+      </span>
+      <Input
+        inputMode="numeric"
+        className="pl-9 tabular-nums"
+        value={value && value !== "0" ? Number(value).toLocaleString("id-ID") : value === "0" ? "0" : ""}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
+        placeholder="0"
+      />
+    </div>
+  );
+}
+
 function Row({ label, value, sub, bold }: { label: string; value: string; sub?: string; bold?: boolean }) {
   return (
     <div className={`flex items-start justify-between py-1.5 ${bold ? "font-bold text-foreground" : ""}`}>
