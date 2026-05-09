@@ -60,6 +60,7 @@ function buildResult(input: {
   hariKerja: number;
   tunjanganUangHadir: number;
   bonusSafety: number;
+  rewardBestOperator: number;
   pendapatanLain: number;
   bpjsKesehatan: number;
   bpjsTK: number;
