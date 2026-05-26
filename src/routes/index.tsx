@@ -342,8 +342,8 @@ function Index() {
             <Field label="F. Hari Kerja (hari)">
               <Input type="number" value={hariKerja} onChange={(e) => setHariKerja(e.target.value)} />
             </Field>
-            <Field label="G. Tunjangan Uang Hadir / hari (Rp)">
-              <Input type="number" value={tunjanganUangHadir} onChange={(e) => setTunjanganUangHadir(e.target.value)} />
+            <Field label="G. Tunjangan Uang Hadir / hari">
+              <RupiahInput value={tunjanganUangHadir} onChange={setTunjanganUangHadir} />
             </Field>
 
             <Field label="H. Bonus Safety">
@@ -376,9 +376,11 @@ function Index() {
             <Field label="D. Potongan Lainnya">
               <RupiahInput value={potonganLain} onChange={setPotonganLain} />
             </Field>
-            <Field label="E. Pajak PPh21 (%)">
+            <div className="sm:col-span-2 space-y-1.5">
+              <Label className="text-xs font-medium text-muted-foreground">E. Pajak PPh21 (%)</Label>
               <Input type="number" value={persenPajak} onChange={(e) => setPersenPajak(e.target.value)} />
-            </Field>
+              <p className="text-xs text-muted-foreground">Input manual estimasi % pajak</p>
+            </div>
           </CardContent>
         </Card>
 
