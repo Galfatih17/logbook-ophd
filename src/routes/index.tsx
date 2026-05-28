@@ -212,7 +212,7 @@ function Index() {
       body: [
         ["BPJS Kesehatan", formatRupiah(result.bpjs.kesehatan)],
         ["BPJS TK / JHT", formatRupiah(result.bpjs.tenagaKerja)],
-        ["Asuransi Pensiun", formatRupiah(result.bpjs.pensiun)],
+        ["BPJS JP / Pensiun", formatRupiah(result.bpjs.pensiun)],
         ["Potongan Lainnya", formatRupiah(result.input.potonganLain)],
         [
           `Pajak PPh21 (${result.input.persenPajak}%) - PTKP ${result.input.status}`,
