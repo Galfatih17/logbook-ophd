@@ -61,12 +61,17 @@ export function calcBonusKehadiran(totalAbsensi: number): number {
   return totalAbsensi <= 0 ? 500_000 : 0;
 }
 
+// Plafon (ceiling) sesuai peraturan BPJS Indonesia
+export const BPJS_KESEHATAN_CEILING = 12_000_000; // PP 64/2020
+export const BPJS_JP_CEILING = 10_547_400; // Kepdirjen 2024
+
 export function calcBPJS(gajiPokok: number) {
-  // Indonesia standard employee contributions
+  const kesDasar = Math.min(gajiPokok, BPJS_KESEHATAN_CEILING);
+  const jpDasar = Math.min(gajiPokok, BPJS_JP_CEILING);
   return {
-    kesehatan: gajiPokok * 0.01, // 1%
-    tenagaKerja: gajiPokok * 0.02, // JHT 2%
-    pensiun: gajiPokok * 0.01, // JP 1%
+    kesehatan: kesDasar * 0.01, // 1% Kesehatan (karyawan)
+    tenagaKerja: gajiPokok * 0.02, // 2% JHT (karyawan)
+    pensiun: jpDasar * 0.01, // 1% JP (karyawan)
   };
 }
 
