@@ -540,6 +540,21 @@ function RupiahInput({ value, onChange }: { value: string; onChange: (v: string)
   );
 }
 
+function ReadOnlyRupiah({ value }: { value: number }) {
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+        Rp
+      </span>
+      <Input
+        readOnly
+        tabIndex={-1}
+        className="pl-9 tabular-nums bg-muted/40 cursor-default"
+        value={Math.round(value).toLocaleString("id-ID")}
+      />
+    </div>
+  );
+
 function Row({ label, value, sub, bold }: { label: string; value: string; sub?: string; bold?: boolean }) {
   return (
     <div className={`flex items-start justify-between py-1.5 ${bold ? "font-bold text-foreground" : ""}`}>
