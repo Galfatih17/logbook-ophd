@@ -399,7 +399,118 @@ function Index() {
 
         {result && <SlipGaji result={result} />}
       </main>
+      <InstallPrompt />
     </div>
+  );
+}
+
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
+
+function InstallPrompt() {
+  const [open, setOpen] = useState(false);
+  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
+  const [isIOS, setIsIOS] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    // Jangan tampilkan di iframe preview
+    const inIframe = (() => {
+      try {
+        return window.self !== window.top;
+      } catch {
+        return true;
+      }
+    })();
+    if (inIframe) return;
+
+    // Sudah terinstal?
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (standalone) return;
+
+    if (localStorage.getItem("pwa-install-dismissed") === "1") return;
+
+    const ua = window.navigator.userAgent;
+    const ios = /iPad|iPhone|iPod/.test(ua);
+    setIsIOS(ios);
+
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferred(e as BeforeInstallPromptEvent);
+      setOpen(true);
+    };
+    window.addEventListener("beforeinstallprompt", onPrompt);
+
+    // iOS Safari tidak punya beforeinstallprompt — tampilkan instruksi manual
+    if (ios) {
+      const t = setTimeout(() => setOpen(true), 800);
+      return () => {
+        clearTimeout(t);
+        window.removeEventListener("beforeinstallprompt", onPrompt);
+      };
+    }
+
+    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+  }, []);
+
+  const handleInstall = async () => {
+    if (!deferred) return;
+    await deferred.prompt();
+    await deferred.userChoice;
+    setDeferred(null);
+    setOpen(false);
+  };
+
+  const handleDismiss = () => {
+    localStorage.setItem("pwa-install-dismissed", "1");
+    setOpen(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => (!o ? handleDismiss() : setOpen(o))}>
+      <DialogContent>
+        <DialogHeader>
+          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+            <Download className="h-6 w-6" />
+          </div>
+          <DialogTitle className="text-center">Instal Aplikasi</DialogTitle>
+          <DialogDescription className="text-center">
+            Pasang Kalkulator Estimasi Gaji Operator HD ke layar utama untuk akses cepat seperti
+            aplikasi biasa.
+          </DialogDescription>
+        </DialogHeader>
+
+        {isIOS && !deferred ? (
+          <div className="space-y-2 rounded-md border bg-muted/40 p-3 text-sm">
+            <p className="font-medium">Cara instal di iPhone / iPad:</p>
+            <ol className="ml-4 list-decimal space-y-1 text-muted-foreground">
+              <li className="flex items-center gap-1">
+                Ketuk tombol Bagikan <Share className="inline h-4 w-4" /> di Safari
+              </li>
+              <li className="flex items-center gap-1">
+                Pilih "Add to Home Screen" <Plus className="inline h-4 w-4" />
+              </li>
+              <li>Ketuk "Add" untuk memasang aplikasi</li>
+            </ol>
+          </div>
+        ) : null}
+
+        <DialogFooter className="gap-2 sm:gap-2">
+          <Button variant="outline" onClick={handleDismiss}>
+            Nanti saja
+          </Button>
+          {deferred && (
+            <Button onClick={handleInstall}>
+              <Download className="mr-2 h-4 w-4" /> Instal Sekarang
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
