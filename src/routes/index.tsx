@@ -554,6 +554,8 @@ function ReadOnlyRupiah({ value }: { value: number }) {
       />
     </div>
   );
+}
+
 
 function Row({ label, value, sub, bold }: { label: string; value: string; sub?: string; bold?: boolean }) {
   return (
