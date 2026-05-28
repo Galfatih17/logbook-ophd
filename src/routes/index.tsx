@@ -478,7 +478,7 @@ function SlipGaji({ result }: { result: Result }) {
           <Separator className="mb-2" />
           <Row label="BPJS Kesehatan" value={formatRupiah(result.bpjs.kesehatan)} />
           <Row label="BPJS TK / JHT" value={formatRupiah(result.bpjs.tenagaKerja)} />
-          <Row label="Asuransi Pensiun" value={formatRupiah(result.bpjs.pensiun)} />
+          <Row label="BPJS JP / Pensiun" value={formatRupiah(result.bpjs.pensiun)} />
           <Row label="Potongan Lainnya" value={formatRupiah(result.input.potonganLain)} />
           <Row
             label={`Pajak PPh21 (${result.input.persenPajak}%)`}
