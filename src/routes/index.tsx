@@ -120,12 +120,11 @@ function Index() {
   const [bonusSafety, setBonusSafety] = useState("");
   const [rewardBestOperator, setRewardBestOperator] = useState("");
   const [pendapatanLain, setPendapatanLain] = useState("");
-  const [bpjsKesehatan, setBpjsKesehatan] = useState("");
-  const [bpjsTK, setBpjsTK] = useState("");
-  const [asuransiPensiun, setAsuransiPensiun] = useState("");
   const [potonganLain, setPotonganLain] = useState("");
   const [persenPajak, setPersenPajak] = useState("");
   const [result, setResult] = useState<Result | null>(null);
+
+  const bpjsPreview = useMemo(() => calcBPJS(num(gajiPokok)), [gajiPokok]);
 
   const handleHitung = () => {
     setResult(
@@ -144,9 +143,6 @@ function Index() {
         bonusSafety: num(bonusSafety),
         rewardBestOperator: num(rewardBestOperator),
         pendapatanLain: num(pendapatanLain),
-        bpjsKesehatan: num(bpjsKesehatan),
-        bpjsTK: num(bpjsTK),
-        asuransiPensiun: num(asuransiPensiun),
         potonganLain: num(potonganLain),
         persenPajak: num(persenPajak),
       }),
