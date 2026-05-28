@@ -353,14 +353,19 @@ function Index() {
             <CardTitle className="text-destructive">II. Komponen Potongan</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-4 sm:grid-cols-2">
-            <Field label="A. BPJS Kesehatan">
-              <RupiahInput value={bpjsKesehatan} onChange={setBpjsKesehatan} />
+            <div className="sm:col-span-2 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
+              BPJS Kesehatan (1%), BPJS TK / JHT (2%), dan BPJS JP (1%) dihitung otomatis dari Gaji
+              Pokok sesuai peraturan ketenagakerjaan Indonesia (plafon Kesehatan Rp12.000.000 dan JP
+              Rp10.547.400).
+            </div>
+            <Field label="A. BPJS Kesehatan (1% — otomatis)">
+              <ReadOnlyRupiah value={bpjsPreview.kesehatan} />
             </Field>
-            <Field label="B. BPJS TK / JHT">
-              <RupiahInput value={bpjsTK} onChange={setBpjsTK} />
+            <Field label="B. BPJS TK / JHT (2% — otomatis)">
+              <ReadOnlyRupiah value={bpjsPreview.tenagaKerja} />
             </Field>
-            <Field label="C. Asuransi Pensiun">
-              <RupiahInput value={asuransiPensiun} onChange={setAsuransiPensiun} />
+            <Field label="C. BPJS JP / Pensiun (1% — otomatis)">
+              <ReadOnlyRupiah value={bpjsPreview.pensiun} />
             </Field>
             <Field label="D. Potongan Lainnya">
               <RupiahInput value={potonganLain} onChange={setPotonganLain} />
