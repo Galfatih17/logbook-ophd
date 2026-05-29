@@ -383,6 +383,9 @@ function Index() {
               <Input type="number" value={persenPajak} onChange={(e) => setPersenPajak(e.target.value)} />
               <p className="text-xs text-muted-foreground">Input manual estimasi % pajak</p>
             </div>
+          </CardContent>
+        </Card>
+
         <div className="flex flex-wrap gap-3">
           <Button size="lg" onClick={handleHitung} className="flex-1 sm:flex-none">
             <Calculator className="mr-2 h-5 w-5" /> Hitung Gaji
@@ -390,6 +393,7 @@ function Index() {
         </div>
 
         {result && <SlipGaji result={result} onExportPDF={handleExportPDF} />}
+      </main>
       <InstallPrompt />
     </div>
   );
@@ -560,7 +564,7 @@ function Row({ label, value, sub, bold }: { label: string; value: string; sub?: 
   );
 }
 
-function SlipGaji({ result }: { result: Result }) {
+function SlipGaji({ result, onExportPDF }: { result: Result; onExportPDF?: () => void }) {
   return (
     <Card id="slip" className="border-2 border-primary/30 shadow-lg">
       <CardHeader className="bg-primary/5">
