@@ -390,14 +390,9 @@ function Index() {
           <Button size="lg" onClick={handleHitung} className="flex-1 sm:flex-none">
             <Calculator className="mr-2 h-5 w-5" /> Hitung Gaji
           </Button>
-          {result && (
-            <Button size="lg" variant="outline" onClick={handleExportPDF}>
-              <FileDown className="mr-2 h-5 w-5" /> Export PDF
-            </Button>
-          )}
         </div>
 
-        {result && <SlipGaji result={result} />}
+        {result && <SlipGaji result={result} onExportPDF={handleExportPDF} />}
       </main>
       <InstallPrompt />
     </div>
@@ -569,7 +564,7 @@ function Row({ label, value, sub, bold }: { label: string; value: string; sub?: 
   );
 }
 
-function SlipGaji({ result }: { result: Result }) {
+function SlipGaji({ result, onExportPDF }: { result: Result; onExportPDF?: () => void }) {
   return (
     <Card id="slip" className="border-2 border-primary/30 shadow-lg">
       <CardHeader className="bg-primary/5">
@@ -625,12 +620,20 @@ function SlipGaji({ result }: { result: Result }) {
           <Row label="Total Potongan" value={formatRupiah(result.totalPotongan)} bold />
         </section>
 
+        <p className="text-center text-xs text-muted-foreground">
+          Perhitungan ini hanya bersifat estimasi, perbedaan biasanya terletak di perhitungan pajak
+        </p>
+
         <div className="rounded-lg bg-primary p-4 text-primary-foreground">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium uppercase tracking-wide">Take Home Pay</span>
             <span className="text-2xl font-bold tabular-nums">{formatRupiah(result.takeHome)}</span>
           </div>
         </div>
+
+        <Button size="lg" variant="outline" onClick={onExportPDF} className="w-full">
+          <FileDown className="mr-2 h-5 w-5" /> Export PDF
+        </Button>
       </CardContent>
     </Card>
   );
