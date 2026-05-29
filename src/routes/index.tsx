@@ -383,22 +383,13 @@ function Index() {
               <Input type="number" value={persenPajak} onChange={(e) => setPersenPajak(e.target.value)} />
               <p className="text-xs text-muted-foreground">Input manual estimasi % pajak</p>
             </div>
-          </CardContent>
-        </Card>
-
         <div className="flex flex-wrap gap-3">
           <Button size="lg" onClick={handleHitung} className="flex-1 sm:flex-none">
             <Calculator className="mr-2 h-5 w-5" /> Hitung Gaji
           </Button>
-          {result && (
-            <Button size="lg" variant="outline" onClick={handleExportPDF}>
-              <FileDown className="mr-2 h-5 w-5" /> Export PDF
-            </Button>
-          )}
         </div>
 
-        {result && <SlipGaji result={result} />}
-      </main>
+        {result && <SlipGaji result={result} onExportPDF={handleExportPDF} />}
       <InstallPrompt />
     </div>
   );
@@ -625,12 +616,20 @@ function SlipGaji({ result }: { result: Result }) {
           <Row label="Total Potongan" value={formatRupiah(result.totalPotongan)} bold />
         </section>
 
+        <p className="text-center text-xs text-muted-foreground">
+          Perhitungan ini hanya bersifat estimasi, perbedaan biasanya terletak di perhitungan pajak
+        </p>
+
         <div className="rounded-lg bg-primary p-4 text-primary-foreground">
           <div className="flex items-center justify-between">
             <span className="text-sm font-medium uppercase tracking-wide">Take Home Pay</span>
             <span className="text-2xl font-bold tabular-nums">{formatRupiah(result.takeHome)}</span>
           </div>
         </div>
+
+        <Button size="lg" variant="outline" onClick={onExportPDF} className="w-full">
+          <FileDown className="mr-2 h-5 w-5" /> Export PDF
+        </Button>
       </CardContent>
     </Card>
   );
