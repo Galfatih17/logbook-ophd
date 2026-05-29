@@ -134,6 +134,12 @@ function Index() {
 
   const bpjsPreview = useMemo(() => calcBPJS(num(gajiPokok)), [gajiPokok]);
 
+  const insentifPreview = useMemo(() => {
+    const totalAbsensi = num(izin) + num(sakit) + num(mangkir);
+    return calcInsentifKinerja(num(hmOperasi), totalAbsensi);
+  }, [hmOperasi, izin, sakit, mangkir]);
+
+
   const handleHitung = () => {
     setResult(
       buildResult({
