@@ -337,6 +337,16 @@ function Index() {
               </div>
             </div>
 
+            <div className="sm:col-span-2 flex items-center justify-between rounded-md border bg-primary/5 p-3 text-sm">
+              <span className="font-medium text-foreground">E. Insentif Kinerja — Hasil</span>
+              <span className="tabular-nums font-semibold text-primary">
+                {formatRupiah(insentifPreview.total)}
+                <span className="ml-2 text-xs font-normal text-muted-foreground">
+                  (HM {num(hmOperasi)} jam • pencapaian {(insentifPreview.pencapaian * 100).toFixed(1)}%)
+                </span>
+              </span>
+            </div>
+
             <div className="sm:col-span-2 rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
               <strong className="text-foreground">E. Insentif Kinerja</strong> dihitung otomatis dari
               pencapaian HM terhadap target 180 jam dan total absensi.
