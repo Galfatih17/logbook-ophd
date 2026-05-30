@@ -246,7 +246,7 @@ function Index() {
       theme: "grid",
     });
 
-    doc.save(`Slip-Gaji-${result.input.nama.replace(/\s+/g, "_")}.pdf`);
+    doc.save(`Estimasi-Gaji-Operator-HD-${result.input.nama.replace(/\s+/g, "_")}.pdf`);
   };
 
   return (
