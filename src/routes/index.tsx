@@ -337,19 +337,35 @@ function Index() {
               </div>
             </div>
 
-            <div className="sm:col-span-2 flex items-center justify-between rounded-md border bg-primary/5 p-3 text-sm">
-              <span className="font-medium text-foreground">E. Insentif Kinerja — Hasil</span>
-              <span className="tabular-nums font-semibold text-primary">
-                {formatRupiah(insentifPreview.total)}
-                <span className="ml-2 text-xs font-normal text-muted-foreground">
-                  (HM {num(hmOperasi)} jam • pencapaian {(insentifPreview.pencapaian * 100).toFixed(1)}%)
+            <div className="sm:col-span-2 rounded-md border bg-primary/5 p-3 text-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">
+                  Pencapaian HM{" "}
+                  <span className="text-foreground">
+                    ({num(hmOperasi)} jam • {(insentifPreview.pencapaian * 100).toFixed(1)}%)
+                  </span>
                 </span>
-              </span>
-            </div>
-
-            <div className="sm:col-span-2 rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
-              <strong className="text-foreground">E. Insentif Kinerja</strong> dihitung otomatis dari
-              pencapaian HM terhadap target 180 jam dan total absensi.
+                <span className="tabular-nums font-medium text-foreground">
+                  {formatRupiah(insentifPreview.bagianHM)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">
+                  Absensi{" "}
+                  <span className="text-foreground">
+                    ({num(izin) + num(sakit) + num(mangkir)} hari)
+                  </span>
+                </span>
+                <span className="tabular-nums font-medium text-foreground">
+                  {formatRupiah(insentifPreview.bagianAbsensi)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between border-t pt-2">
+                <span className="font-medium text-foreground">Total</span>
+                <span className="tabular-nums font-semibold text-primary">
+                  {formatRupiah(insentifPreview.total)}
+                </span>
+              </div>
             </div>
 
             <Field label="F. Hari Kerja (hari)">
