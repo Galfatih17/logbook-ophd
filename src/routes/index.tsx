@@ -176,7 +176,7 @@ function Index() {
     });
 
     doc.setFontSize(16);
-    doc.text("SLIP GAJI - OPERATOR HD", 105, 18, { align: "center" });
+    doc.text("ESTIMASI GAJI OPERATOR HD", 105, 18, { align: "center" });
     doc.setFontSize(10);
     doc.text(`Tanggal: ${today}`, 105, 25, { align: "center" });
 
