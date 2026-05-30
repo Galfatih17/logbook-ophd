@@ -337,34 +337,53 @@ function Index() {
               </div>
             </div>
 
-            <div className="sm:col-span-2 rounded-md border bg-primary/5 p-3 text-sm space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">
-                  Pencapaian HM{" "}
-                  <span className="text-foreground">
-                    ({num(hmOperasi)} jam • {(insentifPreview.pencapaian * 100).toFixed(1)}%)
-                  </span>
-                </span>
-                <span className="tabular-nums font-medium text-foreground">
-                  {formatRupiah(insentifPreview.bagianHM)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">
-                  Absensi{" "}
-                  <span className="text-foreground">
-                    ({num(izin) + num(sakit) + num(mangkir)} hari)
-                  </span>
-                </span>
-                <span className="tabular-nums font-medium text-foreground">
-                  {formatRupiah(insentifPreview.bagianAbsensi)}
-                </span>
-              </div>
-              <div className="flex items-center justify-between border-t pt-2">
-                <span className="font-medium text-foreground">Total</span>
-                <span className="tabular-nums font-semibold text-primary">
-                  {formatRupiah(insentifPreview.total)}
-                </span>
+            <div className="sm:col-span-2">
+              <Label className="mb-2 block">E. Insentif Kinerja</Label>
+              <div className="rounded-md border bg-primary/5 p-3 text-sm space-y-2">
+                {(() => {
+                  const totalAbs = num(izin) + num(sakit) + num(mangkir);
+                  const hmFactor = insentifPreview.bagianHM / (0.7 * 2_000_000) || 0;
+                  const absFactor = insentifPreview.bagianAbsensi / (0.3 * 2_000_000) || 0;
+                  return (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">
+                          Pencapaian HM{" "}
+                          <span className="text-foreground">
+                            ({num(hmOperasi)} jam • {(insentifPreview.pencapaian * 100).toFixed(1)}%)
+                          </span>
+                        </span>
+                        <span className="tabular-nums font-medium text-foreground">
+                          {formatRupiah(insentifPreview.bagianHM)}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-muted-foreground italic">
+                        {hmFactor} × 70% × {formatRupiah(2_000_000)}
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <span className="text-muted-foreground">
+                          Absensi{" "}
+                          <span className="text-foreground">({totalAbs} hari)</span>
+                        </span>
+                        <span className="tabular-nums font-medium text-foreground">
+                          {formatRupiah(insentifPreview.bagianAbsensi)}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-muted-foreground italic">
+                        {absFactor} × 30% × {formatRupiah(2_000_000)}
+                      </div>
+                      <div className="flex items-center justify-between border-t pt-2">
+                        <span className="font-medium text-foreground">Total</span>
+                        <span className="tabular-nums font-semibold text-primary">
+                          {formatRupiah(insentifPreview.total)}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-muted-foreground italic">
+                        bagian hm + bagian absensi
+                      </div>
+                    </>
+                  );
+                })()}
               </div>
             </div>
 
