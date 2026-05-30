@@ -378,9 +378,6 @@ function Index() {
                           {formatRupiah(insentifPreview.total)}
                         </span>
                       </div>
-                      <div className="text-[11px] text-muted-foreground italic">
-                        bagian hm + bagian absensi
-                      </div>
                     </>
                   );
                 })()}
