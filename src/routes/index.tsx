@@ -459,23 +459,6 @@ function InstallPrompt() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    // Jangan tampilkan di iframe preview
-    const inIframe = (() => {
-      try {
-        return window.self !== window.top;
-      } catch {
-        return true;
-      }
-    })();
-    if (inIframe) return;
-
-    // Sudah terinstal?
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-    if (standalone) return;
-
-    if (localStorage.getItem("pwa-install-dismissed") === "1") return;
 
     const ua = window.navigator.userAgent;
     const ios = /iPad|iPhone|iPod/.test(ua);
@@ -484,34 +467,18 @@ function InstallPrompt() {
     const onPrompt = (e: Event) => {
       e.preventDefault();
       setDeferred(e as BeforeInstallPromptEvent);
-      setOpen(true);
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
 
+    // Tombol "Download Aplikasi" — selalu tampilkan dialog saat ditekan
     const onShow = () => {
-      const inIframe = (() => {
-        try {
-          return window.self !== window.top;
-        } catch {
-          return true;
-        }
-      })();
       const standaloneNow =
         window.matchMedia("(display-mode: standalone)").matches ||
         (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-      if (!inIframe && !standaloneNow) setOpen(true);
+      if (standaloneNow) return;
+      setOpen(true);
     };
     window.addEventListener("show-install-prompt", onShow);
-
-    // iOS Safari tidak punya beforeinstallprompt — tampilkan instruksi manual
-    if (ios) {
-      const t = setTimeout(() => setOpen(true), 800);
-      return () => {
-        clearTimeout(t);
-        window.removeEventListener("beforeinstallprompt", onPrompt);
-        window.removeEventListener("show-install-prompt", onShow);
-      };
-    }
 
     return () => {
       window.removeEventListener("beforeinstallprompt", onPrompt);
