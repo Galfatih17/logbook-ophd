@@ -488,16 +488,35 @@ function InstallPrompt() {
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
 
+    const onShow = () => {
+      const inIframe = (() => {
+        try {
+          return window.self !== window.top;
+        } catch {
+          return true;
+        }
+      })();
+      const standaloneNow =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+      if (!inIframe && !standaloneNow) setOpen(true);
+    };
+    window.addEventListener("show-install-prompt", onShow);
+
     // iOS Safari tidak punya beforeinstallprompt — tampilkan instruksi manual
     if (ios) {
       const t = setTimeout(() => setOpen(true), 800);
       return () => {
         clearTimeout(t);
         window.removeEventListener("beforeinstallprompt", onPrompt);
+        window.removeEventListener("show-install-prompt", onShow);
       };
     }
 
-    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("show-install-prompt", onShow);
+    };
   }, []);
 
   const handleInstall = async () => {
