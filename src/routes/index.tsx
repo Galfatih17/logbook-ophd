@@ -513,20 +513,37 @@ function InstallPrompt() {
           </DialogDescription>
         </DialogHeader>
 
-        {isIOS && !deferred ? (
+        {!deferred && (
           <div className="space-y-2 rounded-md border bg-muted/40 p-3 text-sm">
-            <p className="font-medium">Cara instal di iPhone / iPad:</p>
-            <ol className="ml-4 list-decimal space-y-1 text-muted-foreground">
-              <li className="flex items-center gap-1">
-                Ketuk tombol Bagikan <Share className="inline h-4 w-4" /> di Safari
-              </li>
-              <li className="flex items-center gap-1">
-                Pilih "Add to Home Screen" <Plus className="inline h-4 w-4" />
-              </li>
-              <li>Ketuk "Add" untuk memasang aplikasi</li>
-            </ol>
+            {isIOS ? (
+              <>
+                <p className="font-medium">Cara instal di iPhone / iPad:</p>
+                <ol className="ml-4 list-decimal space-y-1 text-muted-foreground">
+                  <li className="flex items-center gap-1">
+                    Ketuk tombol Bagikan <Share className="inline h-4 w-4" /> di Safari
+                  </li>
+                  <li className="flex items-center gap-1">
+                    Pilih "Add to Home Screen" <Plus className="inline h-4 w-4" />
+                  </li>
+                  <li>Ketuk "Add" untuk memasang aplikasi</li>
+                </ol>
+              </>
+            ) : (
+              <>
+                <p className="font-medium">Cara instal aplikasi:</p>
+                <ol className="ml-4 list-decimal space-y-1 text-muted-foreground">
+                  <li>Buka menu browser (⋮) di kanan atas</li>
+                  <li>Pilih "Install app" atau "Add to Home screen"</li>
+                  <li>Ketuk "Install" untuk memasang aplikasi</li>
+                </ol>
+                <p className="text-xs text-muted-foreground">
+                  Tip: buka link ini langsung di Chrome (bukan dalam aplikasi lain) agar tombol
+                  instal otomatis muncul.
+                </p>
+              </>
+            )}
           </div>
-        ) : null}
+        )}
 
         <DialogFooter className="gap-2 sm:gap-2">
           <Button variant="outline" onClick={handleDismiss}>
