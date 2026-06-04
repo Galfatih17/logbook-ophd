@@ -488,16 +488,35 @@ function InstallPrompt() {
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
 
+    const onShow = () => {
+      const inIframe = (() => {
+        try {
+          return window.self !== window.top;
+        } catch {
+          return true;
+        }
+      })();
+      const standaloneNow =
+        window.matchMedia("(display-mode: standalone)").matches ||
+        (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+      if (!inIframe && !standaloneNow) setOpen(true);
+    };
+    window.addEventListener("show-install-prompt", onShow);
+
     // iOS Safari tidak punya beforeinstallprompt — tampilkan instruksi manual
     if (ios) {
       const t = setTimeout(() => setOpen(true), 800);
       return () => {
         clearTimeout(t);
         window.removeEventListener("beforeinstallprompt", onPrompt);
+        window.removeEventListener("show-install-prompt", onShow);
       };
     }
 
-    return () => window.removeEventListener("beforeinstallprompt", onPrompt);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onPrompt);
+      window.removeEventListener("show-install-prompt", onShow);
+    };
   }, []);
 
   const handleInstall = async () => {
@@ -682,6 +701,18 @@ function SlipGaji({ result, onExportPDF }: { result: Result; onExportPDF?: () =>
         <Button size="lg" variant="outline" onClick={onExportPDF} className="w-full">
           <FileDown className="mr-2 h-5 w-5" /> Export PDF
         </Button>
+
+        <Button
+          size="lg"
+          variant="outline"
+          onClick={() => window.dispatchEvent(new CustomEvent("show-install-prompt"))}
+          className="w-full"
+        >
+          <Download className="mr-2 h-5 w-5" /> Download Aplikasi
+        </Button>
+        <p className="text-center text-xs text-muted-foreground">
+          download aplikasi untuk akses lebih cepat
+        </p>
       </CardContent>
     </Card>
   );
