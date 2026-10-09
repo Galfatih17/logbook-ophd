@@ -12,7 +12,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { HardHat, Calculator, FileDown, Download, Share, Plus } from "lucide-react";
+import {
+  HardHat, Calculator, FileDown, Download, Share, Plus, MessageCircle, RotateCcw, History,
+  Trash2, SunMedium, MoonStar,
+} from "lucide-react";
+import { RosterCalendar } from "@/components/RosterCalendar";
 import {
   Dialog,
   DialogContent,
@@ -49,6 +53,7 @@ export const Route = createFileRoute("/")({
 });
 
 type Result = ReturnType<typeof buildResult>;
+type HistoryItem = { at: number; bulan: string; gross: number; takeHome: number };
 
 function num(v: string): number {
   const n = parseFloat(v.replace(/,/g, "."));
@@ -58,6 +63,7 @@ function num(v: string): number {
 function buildResult(input: {
   nama: string;
   nik: string;
+  site: string;
   status: MaritalStatus;
   gajiPokok: number;
   jamOT: number;
@@ -130,7 +136,56 @@ function Index() {
   const [pendapatanLain, setPendapatanLain] = useState("");
   const [potonganLain, setPotonganLain] = useState("");
   const [persenPajak, setPersenPajak] = useState("");
+  const [site, setSite] = useState("");
   const [result, setResult] = useState<Result | null>(null);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [dark, setDark] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+
+  const fields = {
+    nama, nik, status, gajiPokok, jamOT, hmOperasi, izin, sakit, mangkir, hariKerja,
+    tunjanganUangHadir, bonusSafety, rewardBestOperator, pendapatanLain, potonganLain,
+    persenPajak, site,
+  };
+  const setters: Record<string, (v: string) => void> = {
+    nama: setNama, nik: setNik, status: (v) => setStatus(v as MaritalStatus), gajiPokok: setGajiPokok,
+    jamOT: setJamOT, hmOperasi: setHmOperasi, izin: setIzin, sakit: setSakit, mangkir: setMangkir,
+    hariKerja: setHariKerja, tunjanganUangHadir: setTunjanganUangHadir, bonusSafety: setBonusSafety,
+    rewardBestOperator: setRewardBestOperator, pendapatanLain: setPendapatanLain,
+    potonganLain: setPotonganLain, persenPajak: setPersenPajak, site: setSite,
+  };
+
+  useEffect(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem("gaji-profil") || "{}");
+      Object.entries(p).forEach(([k, v]) => setters[k]?.(String(v)));
+      setHistory(JSON.parse(localStorage.getItem("gaji-riwayat") || "[]"));
+      setDark(localStorage.getItem("gaji-dark") === "1");
+    } catch { /* ignore */ }
+    setLoaded(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (loaded) localStorage.setItem("gaji-profil", JSON.stringify(fields));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, ...Object.values(fields)]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    if (loaded) localStorage.setItem("gaji-dark", dark ? "1" : "0");
+  }, [dark, loaded]);
+
+  const saveHistory = (h: HistoryItem[]) => {
+    setHistory(h);
+    localStorage.setItem("gaji-riwayat", JSON.stringify(h));
+  };
+
+  const handleReset = () => {
+    if (!confirm("Kosongkan semua kolom?")) return;
+    Object.entries(setters).forEach(([k, s]) => s(k === "status" ? "TK/0" : ""));
+    setResult(null);
+  };
 
   const bpjsPreview = useMemo(() => calcBPJS(num(gajiPokok)), [gajiPokok]);
 
@@ -141,10 +196,10 @@ function Index() {
 
 
   const handleHitung = () => {
-    setResult(
-      buildResult({
+    const r = buildResult({
         nama: nama || "-",
         nik: nik || "-",
+        site,
         status,
         gajiPokok: num(gajiPokok),
         jamOT: num(jamOT),
@@ -159,7 +214,14 @@ function Index() {
         pendapatanLain: num(pendapatanLain),
         potonganLain: num(potonganLain),
         persenPajak: num(persenPajak),
-      }),
+      });
+    setResult(r);
+    const bulan = new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+    saveHistory(
+      [
+        { at: Date.now(), bulan, gross: r.pendapatanGross, takeHome: r.takeHome },
+        ...history.filter((h) => h.bulan !== bulan),
+      ].slice(0, 24),
     );
     setTimeout(() => {
       document.getElementById("slip")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -178,7 +240,12 @@ function Index() {
     doc.setFontSize(16);
     doc.text("ESTIMASI GAJI OPERATOR HD", 105, 18, { align: "center" });
     doc.setFontSize(10);
-    doc.text(`Tanggal: ${today}`, 105, 25, { align: "center" });
+    doc.text(
+      `${result.input.site ? result.input.site + " • " : ""}Tanggal: ${today}`,
+      105,
+      25,
+      { align: "center" },
+    );
 
     doc.setFontSize(11);
     doc.text(`Nama   : ${result.input.nama}`, 14, 36);
