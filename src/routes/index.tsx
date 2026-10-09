@@ -256,27 +256,36 @@ function Index() {
           <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <HardHat className="h-6 w-6" />
           </div>
-          <div>
+          <div className="flex-1">
             <h1 className="text-xl font-bold leading-tight text-foreground sm:text-2xl">
               Kalkulator Estimasi Gaji
             </h1>
             <p className="text-xs text-muted-foreground sm:text-sm">Operator HD (Heavy Duty)</p>
           </div>
+          <Button variant="ghost" size="icon" aria-label="Mode gelap" onClick={() => setDark(!dark)}>
+            {dark ? <SunMedium className="h-5 w-5" /> : <MoonStar className="h-5 w-5" />}
+          </Button>
         </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6 space-y-6">
+        <RosterCalendar onUseHariKerja={(n) => setHariKerja(String(n))} />
+
         {/* Identitas */}
         <Card>
           <CardHeader>
             <CardTitle>Data Karyawan</CardTitle>
+            <p className="text-xs text-muted-foreground">Data tersimpan otomatis di HP ini.</p>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-3">
+          <CardContent className="grid gap-4 sm:grid-cols-2">
             <Field label="Nama">
               <Input value={nama} onChange={(e) => setNama(e.target.value)} placeholder="Nama operator" />
             </Field>
             <Field label="NIK">
               <Input value={nik} onChange={(e) => setNik(e.target.value)} placeholder="Nomor induk" />
+            </Field>
+            <Field label="Site / Perusahaan (opsional)">
+              <Input value={site} onChange={(e) => setSite(e.target.value)} placeholder="Nama site" />
             </Field>
             <Field label="Status PTKP">
               <Select value={status} onValueChange={(v) => setStatus(v as MaritalStatus)}>
@@ -438,9 +447,43 @@ function Index() {
           <Button size="lg" onClick={handleHitung} className="flex-1 sm:flex-none">
             <Calculator className="mr-2 h-5 w-5" /> Hitung Gaji
           </Button>
+          <Button size="lg" variant="outline" onClick={handleReset}>
+            <RotateCcw className="mr-2 h-5 w-5" /> Reset
+          </Button>
         </div>
 
         {result && <SlipGaji result={result} onExportPDF={handleExportPDF} />}
+
+        {history.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <History className="h-5 w-5 text-primary" /> Riwayat Estimasi
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              {history.map((h, i) => (
+                <div key={h.at} className="flex items-center justify-between rounded-md border p-2 text-sm">
+                  <div>
+                    <div className="font-medium">{h.bulan}</div>
+                    <div className="text-xs text-muted-foreground">Gross {formatRupiah(h.gross)}</div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold tabular-nums text-primary">{formatRupiah(h.takeHome)}</span>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      aria-label="Hapus"
+                      onClick={() => saveHistory(history.filter((_, j) => j !== i))}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        )}
       </main>
       <InstallPrompt />
     </div>
@@ -615,6 +658,33 @@ function Row({ label, value, sub, bold }: { label: string; value: string; sub?: 
   );
 }
 
+function shareWA(r: Result) {
+  const f = formatRupiah;
+  const lines = [
+    "*ESTIMASI GAJI OPERATOR HD*",
+    r.input.site ? `Site: ${r.input.site}` : "",
+    `Nama: ${r.input.nama} (${r.input.status})`,
+    "",
+    "*Pendapatan*",
+    `Gaji Pokok: ${f(r.input.gajiPokok)}`,
+    `Overtime (${r.input.jamOT} jam): ${f(r.overtime)}`,
+    `Insentif Kinerja: ${f(r.insentif.total)}`,
+    `Bonus Kehadiran: ${f(r.bonusKehadiran)}`,
+    `Tunjangan Kehadiran: ${f(r.tunjanganKehadiran)}`,
+    `Bonus Safety: ${f(r.input.bonusSafety)}`,
+    `Reward Best Operator: ${f(r.input.rewardBestOperator)}`,
+    `Pendapatan Lainnya: ${f(r.input.pendapatanLain)}`,
+    `Gross: ${f(r.pendapatanGross)}`,
+    "",
+    "*Potongan*",
+    `Total Potongan: ${f(r.totalPotongan)}`,
+    "",
+    `*Take Home Pay: ${f(r.takeHome)}*`,
+    "_Hanya estimasi_",
+  ].filter((l, i, a) => l !== "" || a[i - 1] !== "");
+  window.open(`https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
+}
+
 function SlipGaji({ result, onExportPDF }: { result: Result; onExportPDF?: () => void }) {
   return (
     <Card id="slip" className="border-2 border-primary/30 shadow-lg">
@@ -684,6 +754,9 @@ function SlipGaji({ result, onExportPDF }: { result: Result; onExportPDF?: () =>
 
         <Button size="lg" variant="outline" onClick={onExportPDF} className="w-full">
           <FileDown className="mr-2 h-5 w-5" /> Export PDF
+        </Button>
+        <Button size="lg" variant="outline" onClick={() => shareWA(result)} className="w-full">
+          <MessageCircle className="mr-2 h-5 w-5" /> Kirim ke WhatsApp
         </Button>
 
         <Button
