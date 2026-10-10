@@ -34,8 +34,14 @@ export function getShift(kru: number, y: number, m: number, d: number): Shift {
 const MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 const DAYS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
-export function RosterCalendar({ onUseHariKerja }: { onUseHariKerja: (n: number) => void }) {
-  const [kru, setKru] = useState(24);
+export function countKerja(kru: number, y: number, m: number) {
+  const c = new Date(y, m + 1, 0).getDate();
+  let k = 0;
+  for (let d = 1; d <= c; d++) if (getShift(kru, y, m, d) !== "OFF") k++;
+  return k;
+}
+
+export function RosterCalendar({ kru, setKru }: { kru: number; setKru: (k: number) => void }) {
   const [today, setToday] = useState<Date | null>(null);
   const [ym, setYm] = useState({ y: 2026, m: 9 });
 
@@ -43,13 +49,7 @@ export function RosterCalendar({ onUseHariKerja }: { onUseHariKerja: (n: number)
     const t = new Date();
     setToday(t);
     setYm({ y: t.getFullYear(), m: t.getMonth() });
-    const saved = localStorage.getItem("roster-kru");
-    if (saved) setKru(Number(saved));
   }, []);
-
-  useEffect(() => {
-    localStorage.setItem("roster-kru", String(kru));
-  }, [kru]);
 
   const days = useMemo(() => {
     const count = new Date(ym.y, ym.m + 1, 0).getDate();
@@ -134,9 +134,6 @@ export function RosterCalendar({ onUseHariKerja }: { onUseHariKerja: (n: number)
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>Siang {siang} • Malam {malam} • Kerja {kerja} hari</span>
-          <Button size="sm" variant="outline" onClick={() => onUseHariKerja(kerja)}>
-            Pakai {kerja} hari kerja
-          </Button>
         </div>
       </CardContent>
     </Card>
