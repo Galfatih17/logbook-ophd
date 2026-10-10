@@ -1,13 +1,3 @@
-export type MaritalStatus = "TK/0" | "K/0" | "K/1" | "K/2" | "K/3";
-
-export const PTKP: Record<MaritalStatus, number> = {
-  "TK/0": 54_000_000,
-  "K/0": 58_500_000,
-  "K/1": 63_000_000,
-  "K/2": 67_500_000,
-  "K/3": 72_000_000,
-};
-
 export const TARGET_HM = 180;
 export const INSENTIF_BASE = 2_000_000;
 
@@ -26,12 +16,7 @@ export function calcOvertimeAmount(gajiPokok: number, jamOT: number): number {
   return (gajiPokok / 173) * jamOT;
 }
 
-export function calcInsentifKinerja(hmOperasi: number, totalAbsensi: number): {
-  pencapaian: number;
-  bagianHM: number;
-  bagianAbsensi: number;
-  total: number;
-} {
+export function calcInsentifKinerja(hmOperasi: number, totalAbsensi: number) {
   const pencapaian = hmOperasi / TARGET_HM;
   let factor = 0;
   if (pencapaian < 0.25) factor = 0;
@@ -43,7 +28,7 @@ export function calcInsentifKinerja(hmOperasi: number, totalAbsensi: number): {
   else if (pencapaian < 0.85) factor = 0.8;
   else if (pencapaian < 0.95) factor = 0.9;
   else if (pencapaian <= 1) factor = 1;
-  else factor = pencapaian; // >1
+  else factor = pencapaian;
   const bagianHM = factor * 0.7 * INSENTIF_BASE;
 
   let absFactor = 0;
@@ -51,32 +36,22 @@ export function calcInsentifKinerja(hmOperasi: number, totalAbsensi: number): {
   else if (totalAbsensi === 1) absFactor = 0.9;
   else if (totalAbsensi === 2) absFactor = 0.7;
   else if (totalAbsensi === 3) absFactor = 0.5;
-  else absFactor = 0;
   const bagianAbsensi = absFactor * 0.3 * INSENTIF_BASE;
 
-  return { pencapaian, bagianHM, bagianAbsensi, total: bagianHM + bagianAbsensi };
+  return { pencapaian, factor, absFactor, bagianHM, bagianAbsensi, total: bagianHM + bagianAbsensi };
 }
 
 export function calcBonusKehadiran(totalAbsensi: number): number {
   return totalAbsensi <= 0 ? 500_000 : 0;
 }
 
-// Plafon (ceiling) sesuai peraturan BPJS Indonesia
-export const BPJS_KESEHATAN_CEILING = 12_000_000; // PP 64/2020
-export const BPJS_JP_CEILING = 10_547_400; // Kepdirjen 2024
+export const BPJS_KESEHATAN_CEILING = 12_000_000;
+export const BPJS_JP_CEILING = 10_547_400;
 
 export function calcBPJS(gajiPokok: number) {
-  const kesDasar = Math.min(gajiPokok, BPJS_KESEHATAN_CEILING);
-  const jpDasar = Math.min(gajiPokok, BPJS_JP_CEILING);
   return {
-    kesehatan: kesDasar * 0.01, // 1% Kesehatan (karyawan)
-    tenagaKerja: gajiPokok * 0.02, // 2% JHT (karyawan)
-    pensiun: jpDasar * 0.01, // 1% JP (karyawan)
+    kesehatan: Math.min(gajiPokok, BPJS_KESEHATAN_CEILING) * 0.01,
+    tenagaKerja: gajiPokok * 0.02,
+    pensiun: Math.min(gajiPokok, BPJS_JP_CEILING) * 0.01,
   };
-}
-
-export function calcPajak(grossTahunan: number, status: MaritalStatus, persenPajak: number) {
-  const ptkp = PTKP[status];
-  const pkp = Math.max(0, grossTahunan - ptkp);
-  return (pkp * persenPajak) / 100;
 }
