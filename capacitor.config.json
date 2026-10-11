@@ -1,0 +1,13 @@
+{
+  "appId": "id.estgaji.operatorhd",
+  "appName": "Estimasi Gaji HD",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false
+  }
+}
