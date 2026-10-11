@@ -49,3 +49,22 @@ export function getTarifTER(status: PtkpStatus, bruto: number) {
   const tarif = row[1];
   return { kategori, tarif, pajak: Math.round((bruto * tarif) / 100) };
 }
+
+// PPh 21 Progresif Pasal 17 (UU HPP) — tanpa biaya jabatan; pengurang: iuran JHT & JP
+export const PTKP_TAHUNAN: Record<PtkpStatus, number> = {
+  "TK/0": 54_000_000, "TK/1": 58_500_000, "TK/2": 63_000_000, "TK/3": 67_500_000,
+  "K/0": 58_500_000, "K/1": 63_000_000, "K/2": 67_500_000, "K/3": 72_000_000,
+};
+const LAYER: [number, number][] = [[60e6, 5], [250e6, 15], [500e6, 25], [5000e6, 30], [Infinity, 35]];
+
+export function getPajakProgresif(status: PtkpStatus, bruto: number, jht: number, jp: number) {
+  const netoTahun = Math.max(0, (bruto - jht - jp) * 12);
+  const pkp = Math.max(0, Math.floor((netoTahun - PTKP_TAHUNAN[status]) / 1000) * 1000);
+  let sisa = pkp, prev = 0, tahunan = 0;
+  for (const [max, rate] of LAYER) {
+    const lap = Math.min(sisa, max - prev);
+    if (lap <= 0) break;
+    tahunan += (lap * rate) / 100; sisa -= lap; prev = max;
+  }
+  return { netoTahun, pkp, ptkp: PTKP_TAHUNAN[status], tahunan, pajak: Math.round(tahunan / 12) };
+}

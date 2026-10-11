@@ -8,6 +8,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Plus, Trash2, Palmtree } from "lucide-react";
 import { CalendarDays, ChevronLeft, ChevronRight, Sun, Moon } from "lucide-react";
 
 // Patokan: Kru 24 OFF pada Sabtu 10 Oktober 2026, lalu 7 Siang, 6 Malam, OFF, 6 Siang, 7 Malam, OFF.
@@ -41,7 +43,33 @@ export function countKerja(kru: number, y: number, m: number) {
   return k;
 }
 
-export function RosterCalendar({ kru, setKru }: { kru: number; setKru: (k: number) => void }) {
+export type Cuti = { id: number; start: string; end: string; alasan: string };
+
+function ds(y: number, m: number, d: number) {
+  return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+export function isCuti(cuti: Cuti[], y: number, m: number, d: number) {
+  const k = ds(y, m, d);
+  return cuti.find((c) => k >= c.start && k <= c.end);
+}
+/** Hari cuti di bulan tsb yang jatuh pada hari kerja roster (bukan OFF). */
+export function countCuti(kru: number, cuti: Cuti[], y: number, m: number) {
+  const c = new Date(y, m + 1, 0).getDate();
+  let k = 0;
+  for (let d = 1; d <= c; d++) if (getShift(kru, y, m, d) !== "OFF" && isCuti(cuti, y, m, d)) k++;
+  return k;
+}
+
+export function RosterCalendar({ kru, setKru, cuti, setCuti }: { kru: number; setKru: (k: number) => void; cuti: Cuti[]; setCuti: (c: Cuti[]) => void }) {
+  const [cStart, setCStart] = useState("");
+  const [cEnd, setCEnd] = useState("");
+  const [cAlasan, setCAlasan] = useState("");
+  const addCuti = () => {
+    if (!cStart) return;
+    const end = cEnd && cEnd >= cStart ? cEnd : cStart;
+    setCuti([...cuti, { id: Date.now(), start: cStart, end, alasan: cAlasan.trim() || "Cuti" }].sort((a, b) => a.start.localeCompare(b.start)));
+    setCStart(""); setCEnd(""); setCAlasan("");
+  };
   const [today, setToday] = useState<Date | null>(null);
   const [ym, setYm] = useState({ y: 2026, m: 9 });
 
@@ -57,6 +85,8 @@ export function RosterCalendar({ kru, setKru }: { kru: number; setKru: (k: numbe
   }, [kru, ym]);
   const firstDow = new Date(ym.y, ym.m, 1).getDay();
   const kerja = days.filter((x) => x.s !== "OFF").length;
+  const cutiBulan = countCuti(kru, cuti, ym.y, ym.m);
+  const todayCuti = today ? isCuti(cuti, today.getFullYear(), today.getMonth(), today.getDate()) : undefined;
   const siang = days.filter((x) => x.s === "S").length;
   const malam = days.filter((x) => x.s === "M").length;
 
@@ -103,7 +133,7 @@ export function RosterCalendar({ kru, setKru }: { kru: number; setKru: (k: numbe
 
         {info && (
           <div className="rounded-md border bg-primary/5 p-3 text-sm">
-            <div>Hari ini: <b className="text-primary">{label(info.cur)}</b></div>
+            <div>Hari ini: <b className="text-primary">{todayCuti ? `CUTI (${todayCuti.alasan})` : label(info.cur)}</b></div>
             <div className="text-muted-foreground">
               Berikutnya: <b className="text-foreground">{info.next === "OFF" ? "OFF" : `${info.len} ${label(info.next)}`}</b>{" "}
               mulai {info.nextDate.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}
@@ -122,18 +152,41 @@ export function RosterCalendar({ kru, setKru }: { kru: number; setKru: (k: numbe
           {Array.from({ length: firstDow }).map((_, i) => <div key={`e${i}`} />)}
           {days.map(({ d, s }) => {
             const isToday = today && today.getFullYear() === ym.y && today.getMonth() === ym.m && today.getDate() === d;
-            const cls = s === "OFF" ? "bg-primary text-primary-foreground" : s === "M" ? "bg-secondary text-secondary-foreground" : "bg-card";
+            const c = isCuti(cuti, ym.y, ym.m, d);
+            const cls = c ? "bg-emerald-600 text-white" : s === "OFF" ? "bg-primary text-primary-foreground" : s === "M" ? "bg-secondary text-secondary-foreground" : "bg-card";
             return (
               <div key={d} className={`flex flex-col items-center rounded-md border py-1 ${cls} ${isToday ? "ring-2 ring-primary" : ""}`}>
                 <span className="font-semibold">{d}</span>
-                {s === "S" ? <Sun className="h-3 w-3" /> : s === "M" ? <Moon className="h-3 w-3" /> : <span className="text-[9px] font-bold">OFF</span>}
+                {c ? <span className="text-[9px] font-bold">CUTI</span> : s === "S" ? <Sun className="h-3 w-3" /> : s === "M" ? <Moon className="h-3 w-3" /> : <span className="text-[9px] font-bold">OFF</span>}
               </div>
             );
           })}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span>Siang {siang} • Malam {malam} • Kerja {kerja} hari</span>
+          <span>Siang {siang} • Malam {malam} • Kerja {kerja} hari{cutiBulan ? ` (termasuk ${cutiBulan} hari cuti)` : ""}</span>
+        </div>
+
+        <div className="space-y-3 rounded-md border p-3">
+          <div className="flex items-center gap-2 text-sm font-semibold">
+            <Palmtree className="h-4 w-4 text-emerald-600" /> Tanggal Cuti
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1"><span className="text-xs text-muted-foreground">Mulai</span><Input type="date" value={cStart} onChange={(e) => setCStart(e.target.value)} /></div>
+            <div className="space-y-1"><span className="text-xs text-muted-foreground">Selesai</span><Input type="date" value={cEnd} onChange={(e) => setCEnd(e.target.value)} /></div>
+            <Input className="col-span-2" value={cAlasan} onChange={(e) => setCAlasan(e.target.value)} placeholder="Keterangan (cuti tahunan, cuti roster…)" />
+            <Button className="col-span-2" variant="outline" onClick={addCuti}><Plus className="mr-2 h-4 w-4" /> Tambah Cuti</Button>
+          </div>
+          <p className="text-[11px] text-muted-foreground">Hari cuti tetap dibayar uang hadir dan tidak dihitung absen.</p>
+          {cuti.map((c) => (
+            <div key={c.id} className="flex items-center justify-between rounded-md border border-emerald-600/40 bg-emerald-600/10 p-2 text-sm">
+              <div>
+                <div className="font-medium">{c.alasan}</div>
+                <div className="text-xs text-muted-foreground">{c.start}{c.end !== c.start ? ` s/d ${c.end}` : ""}</div>
+              </div>
+              <Button size="icon" variant="ghost" aria-label="Hapus cuti" onClick={() => setCuti(cuti.filter((x) => x.id !== c.id))}><Trash2 className="h-4 w-4" /></Button>
+            </div>
+          ))}
         </div>
       </CardContent>
     </Card>

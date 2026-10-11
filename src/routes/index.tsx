@@ -13,7 +13,7 @@ import {
   HardHat, Calculator, FileDown, Download, Share, Plus, MessageCircle, RotateCcw, History,
   Trash2, SunMedium, MoonStar, ClipboardList, CalendarDays, Wallet, UserRound, RefreshCw,
 } from "lucide-react";
-import { RosterCalendar, countKerja } from "@/components/RosterCalendar";
+import { RosterCalendar, countKerja, countCuti, type Cuti } from "@/components/RosterCalendar";
 import { OperationLog, monthKey, summarize, type LogEntry } from "@/components/OperationLog";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -23,7 +23,7 @@ import autoTable from "jspdf-autotable";
 import {
   calcBPJS, calcBonusKehadiran, calcInsentifKinerja, calcOvertimeAmount, formatRupiah,
 } from "@/lib/salary";
-import { getTarifTER, kategoriTER, PTKP_STATUSES, type PtkpStatus } from "@/lib/tax-rates";
+import { getTarifTER, getPajakProgresif, kategoriTER, PTKP_STATUSES, type PtkpStatus } from "@/lib/tax-rates";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -48,7 +48,7 @@ function num(v: string): number {
   return isFinite(n) ? n : 0;
 }
 
-const PROFILE_KEYS = ["nama", "nik", "site", "kru", "unit", "gajiPokok", "uangHadir", "status"] as const;
+const PROFILE_KEYS = ["nama", "nik", "site", "kru", "unit", "gajiPokok", "uangHadir", "status", "skemaPajak"] as const;
 const MONTHLY_KEYS = [
   "jamOT", "hmOperasi", "izin", "sakit", "mangkir", "hariKerja", "bonusSafety", "rewardBestOperator",
   "pendapatanLain", "tunjKesehatan", "subsidiPajak", "bpjsKes", "bpjsTk", "bpjsJp", "potonganLain",
@@ -57,7 +57,7 @@ type Key = (typeof PROFILE_KEYS)[number] | (typeof MONTHLY_KEYS)[number];
 type Form = Record<Key, string>;
 
 const EMPTY: Form = Object.fromEntries(
-  [...PROFILE_KEYS, ...MONTHLY_KEYS].map((k) => [k, k === "status" ? "TK/0" : k === "kru" ? "24" : ""]),
+  [...PROFILE_KEYS, ...MONTHLY_KEYS].map((k) => [k, k === "status" ? "TK/0" : k === "skemaPajak" ? "TER" : k === "kru" ? "24" : ""]),
 ) as Form;
 
 function buildResult(f: Form) {
@@ -84,7 +84,12 @@ function buildResult(f: Form) {
     pensiun: f.bpjsJp ? num(f.bpjsJp) : auto.pensiun,
   };
   const status = f.status as PtkpStatus;
-  const ter = getTarifTER(status, bruto);
+  const terRaw = getTarifTER(status, bruto);
+  const prog = getPajakProgresif(status, bruto, bpjs.tenagaKerja, bpjs.pensiun);
+  const isProg = f.skemaPajak === "PROG";
+  const ter = isProg
+    ? { ...terRaw, pajak: prog.pajak, label: "PPh 21 Progresif Ps. 17", sub: `PKP ${formatRupiah(prog.pkp)} = (bruto − JHT − JP) × 12 − PTKP ${formatRupiah(prog.ptkp)}; pajak tahunan ${formatRupiah(prog.tahunan)} / 12` }
+    : { ...terRaw, label: `PPh 21 TER Kategori ${terRaw.kategori}`, sub: `${terRaw.tarif}% × bruto ${formatRupiah(bruto)}` };
   const potonganLain = num(f.potonganLain);
   const totalPotongan = bpjs.kesehatan + bpjs.tenagaKerja + bpjs.pensiun + potonganLain + ter.pajak;
   const takeHome = pendapatanTunai - totalPotongan;
@@ -99,6 +104,7 @@ function Index() {
   const [tab, setTab] = useState<Tab>("op");
   const [form, setForm] = useState<Form>(EMPTY);
   const [logs, setLogsState] = useState<LogEntry[]>([]);
+  const [cuti, setCutiState] = useState<Cuti[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [dark, setDark] = useState(false);
@@ -120,6 +126,7 @@ function Index() {
         return n;
       });
       setLogsState(JSON.parse(localStorage.getItem("op-log") || "[]"));
+      setCutiState(JSON.parse(localStorage.getItem("cuti-list") || "[]"));
       setHistory(JSON.parse(localStorage.getItem("gaji-riwayat") || "[]"));
       setDark(localStorage.getItem("gaji-dark") === "1");
     } catch { /* ignore */ }
@@ -137,11 +144,13 @@ function Index() {
   }, [dark, loaded]);
 
   const setLogs = (l: LogEntry[]) => { setLogsState(l); localStorage.setItem("op-log", JSON.stringify(l)); };
+  const setCuti = (c: Cuti[]) => { setCutiState(c); localStorage.setItem("cuti-list", JSON.stringify(c)); };
   const saveHistory = (h: HistoryItem[]) => { setHistory(h); localStorage.setItem("gaji-riwayat", JSON.stringify(h)); };
 
   const kru = Number(form.kru) || 24;
   const logSum = useMemo(() => summarize(logs, now ? monthKey(now) : ""), [logs, now]);
   const rosterKerja = now ? countKerja(kru, now.getFullYear(), now.getMonth()) : 0;
+  const rosterCuti = now ? countCuti(kru, cuti, now.getFullYear(), now.getMonth()) : 0;
 
   const preview = useMemo(() => buildResult(form), [form]);
   const autoBpjs = calcBPJS(num(form.gajiPokok));
@@ -202,7 +211,7 @@ function Index() {
         ["BPJS TK / JHT", f(r.bpjs.tenagaKerja)],
         ["BPJS JP / Pensiun", f(r.bpjs.pensiun)],
         ["Potongan Lainnya", f(r.potonganLain)],
-        [`PPh 21 TER Kategori ${r.ter.kategori} (${r.ter.tarif}% × ${f(r.bruto)})`, f(r.ter.pajak)],
+        [`${r.ter.label}`, f(r.ter.pajak)],
         [{ content: "Total Potongan", styles: { fontStyle: "bold" } }, { content: f(r.totalPotongan), styles: { fontStyle: "bold" } }],
       ],
       theme: "striped",
@@ -249,7 +258,7 @@ function Index() {
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6">
         {tab === "op" && <OperationLog logs={logs} setLogs={setLogs} kru={kru} defaultUnit={form.unit} />}
 
-        {tab === "kal" && <RosterCalendar kru={kru} setKru={(k) => set("kru")(String(k))} />}
+        {tab === "kal" && <RosterCalendar kru={kru} setKru={(k) => set("kru")(String(k))} cuti={cuti} setCuti={setCuti} />}
 
         {tab === "profil" && (
           <Card>
@@ -296,7 +305,7 @@ function Index() {
               <CardContent className="grid gap-4 sm:grid-cols-2">
                 <Field label="A. Hari Kerja (hari)">
                   <Input type="number" value={form.hariKerja} onChange={(e) => set("hariKerja")(e.target.value)} />
-                  <Capsule label={`Roster bulan ini: ${rosterKerja} hari`} active={form.hariKerja === String(rosterKerja)} onClick={() => set("hariKerja")(String(rosterKerja))} />
+                  <Capsule label={`Roster bulan ini: ${rosterKerja} hari${rosterCuti ? ` (incl. ${rosterCuti} cuti)` : ""}`} active={form.hariKerja === String(rosterKerja)} onClick={() => set("hariKerja")(String(rosterKerja))} />
                 </Field>
                 <Field label="B. Overtime sebulan (jam)">
                   <Input type="number" value={form.jamOT} onChange={(e) => set("jamOT")(e.target.value)} />
@@ -341,12 +350,17 @@ function Index() {
                 <Field label="C. BPJS JP / Pensiun (1%)"><RupiahInput value={form.bpjsJp} onChange={set("bpjsJp")} placeholder={Math.round(autoBpjs.pensiun).toLocaleString("id-ID")} /></Field>
                 <Field label="D. Potongan Lainnya"><RupiahInput value={form.potonganLain} onChange={set("potonganLain")} /></Field>
                 <div className="sm:col-span-2 space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">E. PPh 21 (TER otomatis)</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">E. PPh 21 (otomatis)</Label>
+                  <div className="flex gap-2">
+                    {([["TER", "TER 2024"], ["PROG", "Progresif Ps. 17"]] as const).map(([v, l]) => (
+                      <Capsule key={v} label={l} active={(form.skemaPajak || "TER") === v} onClick={() => set("skemaPajak")(v)} />
+                    ))}
+                  </div>
                   <div className="flex items-center justify-between rounded-md border bg-muted/40 p-3 text-sm">
-                    <Badge variant="secondary">{form.status} • Kategori {preview.ter.kategori} • {preview.ter.tarif}%</Badge>
+                    <Badge variant="secondary">{form.status} • {form.skemaPajak === "PROG" ? "Progresif" : `Kategori ${preview.ter.kategori} • ${preview.ter.tarif}%`}</Badge>
                     <span className="font-semibold tabular-nums">{formatRupiah(preview.ter.pajak)}</span>
                   </div>
-                  <p className="text-[11px] italic text-muted-foreground">{preview.ter.tarif}% × bruto {formatRupiah(preview.bruto)}</p>
+                  <p className="text-[11px] italic text-muted-foreground">{preview.ter.sub}</p>
                 </div>
               </CardContent>
             </Card>
@@ -586,7 +600,7 @@ function shareWA(r: Result) {
     "",
     `Pendapatan Tunai: ${f(r.pendapatanTunai)}`,
     `Bruto (objek pajak): ${f(r.bruto)}`,
-    `PPh 21 TER ${r.ter.kategori} ${r.ter.tarif}%: ${f(r.ter.pajak)}`,
+    `${r.ter.label}: ${f(r.ter.pajak)}`,
     `Total Potongan: ${f(r.totalPotongan)}`,
     "",
     `*Take Home Pay: ${f(r.takeHome)}*`,
@@ -633,7 +647,7 @@ function SlipGaji({ result: r, onExportPDF }: { result: Result; onExportPDF?: ()
           <Row label="BPJS TK / JHT" value={f(r.bpjs.tenagaKerja)} />
           <Row label="BPJS JP / Pensiun" value={f(r.bpjs.pensiun)} />
           <Row label="Potongan Lainnya" value={f(r.potonganLain)} />
-          <Row label={`PPh 21 TER Kategori ${r.ter.kategori}`} sub={`${r.ter.tarif}% × ${f(r.bruto)}`} value={f(r.ter.pajak)} />
+          <Row label={r.ter.label} sub={r.ter.sub} value={f(r.ter.pajak)} />
           <Separator className="my-2" />
           <Row label="Total Potongan" value={f(r.totalPotongan)} bold />
         </section>
