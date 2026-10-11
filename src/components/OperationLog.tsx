@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { ClipboardList, Pencil, Trash2, Sun, Moon, Save, X } from "lucide-react";
 import { getShift } from "@/components/RosterCalendar";
@@ -15,6 +16,7 @@ export type LogEntry = {
   hmAwal: number;
   hmAkhir: number;
   ot: number;
+  catatan?: string;
 };
 
 export function monthKey(d = new Date()) {
@@ -49,21 +51,23 @@ export function OperationLog({
   const [hmAwal, setHmAwal] = useState("");
   const [hmAkhir, setHmAkhir] = useState("");
   const [ot, setOt] = useState("");
+  const [catatan, setCatatan] = useState("");
+  const [viewKey, setViewKey] = useState(monthKey());
 
   const n = (v: string) => { const x = parseFloat(v.replace(",", ".")); return isFinite(x) ? x : 0; };
   const hmHari = Math.max(0, n(hmAkhir) - n(hmAwal));
   const [y, m, d] = date.split("-").map(Number);
   const shift = y ? getShift(kru, y, m - 1, d) : "S";
 
-  const key = date.slice(0, 7) || monthKey();
+  const key = viewKey || monthKey();
   const sum = useMemo(() => summarize(logs, key), [logs, key]);
   const pct = Math.min(100, (sum.hm / TARGET_HM) * 100);
 
-  const clear = () => { setEditId(null); setHmAwal(""); setHmAkhir(""); setOt(""); setDate(todayStr()); };
+  const clear = () => { setEditId(null); setHmAwal(""); setHmAkhir(""); setOt(""); setCatatan(""); setDate(todayStr()); };
 
   const save = () => {
     if (!date || !hmAkhir) return;
-    const entry: LogEntry = { id: editId ?? Date.now(), date, unit, hmAwal: n(hmAwal), hmAkhir: n(hmAkhir), ot: n(ot) };
+    const entry: LogEntry = { id: editId ?? Date.now(), date, unit, hmAwal: n(hmAwal), hmAkhir: n(hmAkhir), ot: n(ot), catatan: catatan.trim() || undefined };
     const next = editId ? logs.map((l) => (l.id === editId ? entry : l)) : [...logs, entry];
     setLogs(next.sort((a, b) => b.date.localeCompare(a.date)));
     clear();
@@ -71,7 +75,7 @@ export function OperationLog({
 
   const edit = (l: LogEntry) => {
     setEditId(l.id); setDate(l.date); setUnit(l.unit);
-    setHmAwal(String(l.hmAwal)); setHmAkhir(String(l.hmAkhir)); setOt(l.ot ? String(l.ot) : "");
+    setHmAwal(String(l.hmAwal)); setHmAkhir(String(l.hmAkhir)); setOt(l.ot ? String(l.ot) : ""); setCatatan(l.catatan || "");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -116,6 +120,10 @@ export function OperationLog({
             <Label className="text-xs text-muted-foreground">Overtime Hari Ini (jam)</Label>
             <Input inputMode="decimal" value={ot} onChange={(e) => setOt(e.target.value)} />
           </div>
+          <div className="col-span-2 space-y-1.5">
+            <Label className="text-xs text-muted-foreground">Catatan Shift</Label>
+            <Textarea rows={2} value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="misal: standby hujan 2 jam, breakdown, ganti unit…" />
+          </div>
           <div className="col-span-2 flex gap-2">
             <Button className="flex-1" onClick={save}><Save className="mr-2 h-4 w-4" /> Simpan</Button>
             {editId && <Button variant="outline" onClick={clear}><X className="h-4 w-4" /></Button>}
@@ -125,7 +133,10 @@ export function OperationLog({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Akumulasi Bulan {key}</CardTitle>
+          <div className="flex items-center justify-between gap-2">
+            <CardTitle className="text-base">Akumulasi Bulan</CardTitle>
+            <Input type="month" className="w-40" value={viewKey} onChange={(e) => setViewKey(e.target.value)} aria-label="Pilih bulan" />
+          </div>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="grid grid-cols-2 gap-3 text-center">
@@ -143,7 +154,7 @@ export function OperationLog({
             {sum.hm >= TARGET_HM ? "Target 180 HM tercapai 🎉" : `Kurang ${(TARGET_HM - sum.hm).toFixed(1)} HM lagi menuju target 180`}
           </p>
           <div className="space-y-2">
-            {sum.list.length === 0 && <p className="text-sm text-muted-foreground">Belum ada catatan bulan ini.</p>}
+            {sum.list.length === 0 && <p className="text-sm text-muted-foreground">Belum ada catatan di bulan ini.</p>}
             {sum.list.map((l) => (
               <div key={l.id} className="flex items-center justify-between rounded-md border p-2 text-sm">
                 <div>
@@ -151,6 +162,7 @@ export function OperationLog({
                   <div className="text-xs text-muted-foreground tabular-nums">
                     {l.hmAwal} → {l.hmAkhir} = {(l.hmAkhir - l.hmAwal).toFixed(1)} HM{l.ot ? ` • OT ${l.ot} jam` : ""}
                   </div>
+                  {l.catatan && <div className="text-xs italic text-muted-foreground">📝 {l.catatan}</div>}
                 </div>
                 <div className="flex">
                   <Button size="icon" variant="ghost" aria-label="Edit" onClick={() => edit(l)}><Pencil className="h-4 w-4" /></Button>
