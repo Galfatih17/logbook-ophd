@@ -1,15 +1,31 @@
 {
+  "id": "/",
   "name": "Kalkulator Estimasi Gaji Operator HD",
   "short_name": "Gaji Operator HD",
-  "description": "Hitung estimasi gaji bulanan operator HD dan export slip gaji ke PDF.",
+  "description": "Logbook HM, kalender roster kru, dan estimasi gaji bulanan operator HD. Bisa dipakai tanpa sinyal.",
+  "lang": "id",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
   "background_color": "#0f172a",
   "theme_color": "#b45a1e",
+  "categories": ["productivity", "utilities", "finance"],
+  "prefer_related_applications": false,
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "/screenshot-mobile.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Estimasi gaji operator HD" },
+    { "src": "/screenshot-wide.png", "sizes": "1920x1080", "type": "image/png", "form_factor": "wide", "label": "Tampilan layar lebar" }
+  ],
+  "shortcuts": [
+    { "name": "Logbook HM", "short_name": "Logbook", "url": "/?tab=operation", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Estimasi Gaji", "short_name": "Gaji", "url": "/?tab=gaji", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ]
 }
