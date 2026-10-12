@@ -3,6 +3,7 @@
 set -e
 rm -rf dist www
 CAPACITOR=1 npx vite build
+test -f dist/client/_shell.html || { echo "SPA shell missing"; exit 1; }
 mkdir -p www
 cp -r dist/client/* www/
 mv www/_shell.html www/index.html
