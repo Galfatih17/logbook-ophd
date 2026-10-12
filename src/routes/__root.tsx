@@ -9,7 +9,9 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 
+import { useEffect } from "react";
 import appCss from "../styles.css?url";
+import { registerServiceWorker } from "@/lib/register-sw";
 
 function NotFoundComponent() {
   return (
@@ -73,10 +75,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
+      { title: "Estimasi Gaji Operator HD" },
       { name: "description", content: "Estimasi gaji operator HD PT SIMS" },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
+      { property: "og:title", content: "Estimasi Gaji Operator HD" },
       { property: "og:description", content: "Estimasi gaji operator HD PT SIMS" },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -85,7 +87,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Gaji Operator HD" },
-      { name: "twitter:title", content: "Lovable App" },
+      { name: "twitter:title", content: "Estimasi Gaji Operator HD" },
       { name: "twitter:description", content: "Estimasi gaji operator HD PT SIMS" },
       { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/790a4c42-8880-4365-a408-3ac0a72947a9/id-preview-ac83c832--7b29079b-23ab-491a-897b-2d2c8fab402d.lovable.app-1778329235358.png" },
       { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/790a4c42-8880-4365-a408-3ac0a72947a9/id-preview-ac83c832--7b29079b-23ab-491a-897b-2d2c8fab402d.lovable.app-1778329235358.png" },
@@ -107,7 +109,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="id">
       <head>
         <HeadContent />
       </head>
@@ -121,6 +123,9 @@ function RootShell({ children }: { children: React.ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => {
+    registerServiceWorker();
+  }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
