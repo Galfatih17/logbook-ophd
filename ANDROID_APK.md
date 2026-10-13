@@ -1,9 +1,9 @@
 # Estimasi Gaji Operator HD — Android APK (Full Offline)
 
 ## Cara tercepat (GitHub Actions)
-1. Pastikan proyek tersinkron ke GitHub (branch `main`). Setiap perubahan di Lovable otomatis memicu build.
+1. Pastikan proyek tersinkron ke GitHub (branch `main`).
 2. Buka tab **Actions** → **Build Android APK Offline** → **Run workflow**.
-3. Setelah selesai (±10 menit), unduh artifact **Estimasi-Gaji-Operator-HD-APK** → `Estimasi-Gaji-HD.apk`.
+3. Setelah selesai (±10 menit), unduh artifact **Estimasi-Gaji-Operator-HD-APK** → `app-debug.apk`.
 4. Pasang di HP (izinkan "Instal dari sumber tidak dikenal").
 
 ## Build manual di komputer (Android Studio)
