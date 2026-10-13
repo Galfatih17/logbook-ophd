@@ -26,6 +26,9 @@ jobs:
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses > /dev/null || true
 
+      - name: Install dependencies
+        run: bun install
+
       - name: Build offline web bundle (./www)
         run: |
           rm -rf dist www
