@@ -87,23 +87,24 @@ export function OperationLog({
             <ClipboardList className="h-5 w-5 text-primary" /> {editId ? "Edit Catatan" : "Catatan Harian"}
           </CardTitle>
         </CardHeader>
-        <CardContent className="grid grid-cols-2 gap-4">
+        <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Tanggal</Label>
-            <div className="flex gap-1">
+            <div className="flex min-w-0 gap-1">
               <Input
                 type="date"
+                className="min-w-0 flex-1 pr-1"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
                 onClick={(e) => { try { (e.currentTarget as HTMLInputElement).showPicker?.(); } catch {} }}
               />
-              <Button type="button" variant="outline" size="sm" className="shrink-0 px-2 text-xs" onClick={() => setDate(new Date().toISOString().slice(0, 10))}>Hari Ini</Button>
+              <Button type="button" variant="outline" size="sm" className="shrink-0 whitespace-nowrap px-2 text-xs" onClick={() => setDate(new Date().toISOString().slice(0, 10))}>Hari Ini</Button>
             </div>
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Shift (Kru {kru})</Label>
-            <div className="flex h-9 items-center gap-2 rounded-md border bg-muted/40 px-3 text-sm font-medium">
-              {shift === "S" ? <><Sun className="h-4 w-4 text-primary" /> Siang</> : shift === "M" ? <><Moon className="h-4 w-4" /> Malam</> : "OFF"}
+            <div className="flex h-9 min-w-0 items-center gap-2 rounded-md border bg-muted/40 px-3 text-sm font-medium">
+              {shift === "S" ? <><Sun className="h-4 w-4 shrink-0 text-primary" /> <span className="truncate">Siang</span></> : shift === "M" ? <><Moon className="h-4 w-4 shrink-0" /> <span className="truncate">Malam</span></> : "OFF"}
             </div>
           </div>
           <div className="col-span-2 space-y-1.5">
