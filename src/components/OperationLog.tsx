@@ -90,7 +90,15 @@ export function OperationLog({
         <CardContent className="grid grid-cols-2 gap-4">
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Tanggal</Label>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <div className="flex gap-1">
+              <Input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                onClick={(e) => { try { (e.currentTarget as HTMLInputElement).showPicker?.(); } catch {} }}
+              />
+              <Button type="button" variant="outline" size="sm" className="shrink-0 px-2 text-xs" onClick={() => setDate(new Date().toISOString().slice(0, 10))}>Hari Ini</Button>
+            </div>
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Shift (Kru {kru})</Label>
