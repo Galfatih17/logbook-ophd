@@ -171,35 +171,37 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti }: { kru: number; se
           <div className="flex items-center gap-2 text-sm font-semibold">
             <Palmtree className="h-4 w-4 text-emerald-600" /> Tanggal Cuti
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-3">
             <div className="space-y-1">
               <span className="text-xs text-muted-foreground">Mulai</span>
-              <div className="flex gap-1">
+              <div className="flex items-center gap-2">
                 <Input
                   type="date"
+                  className="min-w-0 flex-1"
                   value={cStart}
                   onChange={(e) => setCStart(e.target.value)}
                   onClick={(e) => { try { (e.currentTarget as HTMLInputElement).showPicker?.(); } catch {} }}
                   placeholder="YYYY-MM-DD"
                 />
-                <Button type="button" variant="outline" size="sm" className="shrink-0 px-2 text-xs" onClick={() => setCStart(new Date().toISOString().slice(0, 10))}>Hari Ini</Button>
+                <Button type="button" variant="outline" size="sm" className="shrink-0 whitespace-nowrap px-2 text-xs" onClick={() => setCStart(new Date().toISOString().slice(0, 10))}>Hari Ini</Button>
               </div>
             </div>
             <div className="space-y-1">
               <span className="text-xs text-muted-foreground">Selesai</span>
-              <div className="flex gap-1">
+              <div className="flex items-center gap-2">
                 <Input
                   type="date"
+                  className="min-w-0 flex-1"
                   value={cEnd}
                   onChange={(e) => setCEnd(e.target.value)}
                   onClick={(e) => { try { (e.currentTarget as HTMLInputElement).showPicker?.(); } catch {} }}
                   placeholder="YYYY-MM-DD"
                 />
-                <Button type="button" variant="outline" size="sm" className="shrink-0 px-2 text-xs" onClick={() => setCEnd(cStart || new Date().toISOString().slice(0, 10))}>= Mulai</Button>
+                <Button type="button" variant="outline" size="sm" className="shrink-0 whitespace-nowrap px-2 text-xs" onClick={() => setCEnd(cStart || new Date().toISOString().slice(0, 10))}>= Mulai</Button>
               </div>
             </div>
-            <Input className="col-span-2" value={cAlasan} onChange={(e) => setCAlasan(e.target.value)} placeholder="Keterangan (cuti tahunan, cuti roster…)" />
-            <Button className="col-span-2" variant="outline" onClick={addCuti}><Plus className="mr-2 h-4 w-4" /> Tambah Cuti</Button>
+            <Input value={cAlasan} onChange={(e) => setCAlasan(e.target.value)} placeholder="Keterangan (cuti tahunan, cuti roster…)" />
+            <Button className="w-full" variant="outline" onClick={addCuti}><Plus className="mr-2 h-4 w-4" /> Tambah Cuti</Button>
           </div>
           <p className="text-[11px] text-muted-foreground">Hari cuti tetap dibayar uang hadir dan tidak dihitung absen.</p>
           {cuti.map((c) => (
