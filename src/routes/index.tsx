@@ -10,14 +10,11 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import {
-  HardHat, Calculator, FileDown, Download, Share, Plus, MessageCircle, RotateCcw, History,
+  HardHat, Calculator, FileDown, MessageCircle, RotateCcw, History,
   Trash2, SunMedium, MoonStar, ClipboardList, CalendarDays, Wallet, UserRound, RefreshCw,
 } from "lucide-react";
 import { RosterCalendar, countKerja, countCuti, type Cuti } from "@/components/RosterCalendar";
 import { OperationLog, monthKey, summarize, type LogEntry } from "@/components/OperationLog";
-import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
-} from "@/components/ui/dialog";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import {
@@ -256,7 +253,7 @@ function Index() {
       </header>
 
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-        {tab === "op" && <OperationLog logs={logs} setLogs={setLogs} kru={kru} defaultUnit={form.unit} />}
+        {tab === "op" && <OperationLog logs={logs} setLogs={setLogs} kru={kru} defaultUnit={form.unit} operator={{ nama: form.nama, nik: form.nik, site: form.site, kru }} />}
 
         {tab === "kal" && <RosterCalendar kru={kru} setKru={(k) => set("kru")(String(k))} cuti={cuti} setCuti={setCuti} />}
 
@@ -406,7 +403,6 @@ function Index() {
           ))}
         </div>
       </nav>
-      <InstallPrompt />
     </div>
   );
 }
@@ -420,119 +416,6 @@ function Capsule({ label, active, onClick }: { label: string; active: boolean; o
     >
       <RefreshCw className="h-3 w-3" /> {active ? "✓ " : ""}{label}
     </button>
-  );
-}
-
-type BeforeInstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
-
-function InstallPrompt() {
-  const [open, setOpen] = useState(false);
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null);
-  const [isIOS, setIsIOS] = useState(false);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    const ua = window.navigator.userAgent;
-    const ios = /iPad|iPhone|iPod/.test(ua);
-    setIsIOS(ios);
-
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferred(e as BeforeInstallPromptEvent);
-    };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-
-    // Tombol "Download Aplikasi" — selalu tampilkan dialog saat ditekan
-    const onShow = () => {
-      const standaloneNow =
-        window.matchMedia("(display-mode: standalone)").matches ||
-        (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-      if (standaloneNow) return;
-      setOpen(true);
-    };
-    window.addEventListener("show-install-prompt", onShow);
-
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("show-install-prompt", onShow);
-    };
-  }, []);
-
-  const handleInstall = async () => {
-    if (!deferred) return;
-    await deferred.prompt();
-    await deferred.userChoice;
-    setDeferred(null);
-    setOpen(false);
-  };
-
-  const handleDismiss = () => {
-    localStorage.setItem("pwa-install-dismissed", "1");
-    setOpen(false);
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => (!o ? handleDismiss() : setOpen(o))}>
-      <DialogContent>
-        <DialogHeader>
-          <div className="mx-auto mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-            <Download className="h-6 w-6" />
-          </div>
-          <DialogTitle className="text-center">Instal Aplikasi</DialogTitle>
-          <DialogDescription className="text-center">
-            Pasang Kalkulator Estimasi Gaji Operator HD ke layar utama untuk akses cepat seperti
-            aplikasi biasa.
-          </DialogDescription>
-        </DialogHeader>
-
-        {!deferred && (
-          <div className="space-y-2 rounded-md border bg-muted/40 p-3 text-sm">
-            {isIOS ? (
-              <>
-                <p className="font-medium">Cara instal di iPhone / iPad:</p>
-                <ol className="ml-4 list-decimal space-y-1 text-muted-foreground">
-                  <li className="flex items-center gap-1">
-                    Ketuk tombol Bagikan <Share className="inline h-4 w-4" /> di Safari
-                  </li>
-                  <li className="flex items-center gap-1">
-                    Pilih "Add to Home Screen" <Plus className="inline h-4 w-4" />
-                  </li>
-                  <li>Ketuk "Add" untuk memasang aplikasi</li>
-                </ol>
-              </>
-            ) : (
-              <>
-                <p className="font-medium">Cara instal aplikasi:</p>
-                <ol className="ml-4 list-decimal space-y-1 text-muted-foreground">
-                  <li>Buka menu browser (⋮) di kanan atas</li>
-                  <li>Pilih "Install app" atau "Add to Home screen"</li>
-                  <li>Ketuk "Install" untuk memasang aplikasi</li>
-                </ol>
-                <p className="text-xs text-muted-foreground">
-                  Tip: buka link ini langsung di Chrome (bukan dalam aplikasi lain) agar tombol
-                  instal otomatis muncul.
-                </p>
-              </>
-            )}
-          </div>
-        )}
-
-        <DialogFooter className="gap-2 sm:gap-2">
-          <Button variant="outline" onClick={handleDismiss}>
-            Nanti saja
-          </Button>
-          {deferred && (
-            <Button onClick={handleInstall}>
-              <Download className="mr-2 h-4 w-4" /> Instal Sekarang
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }
 
