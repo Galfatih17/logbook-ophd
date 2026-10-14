@@ -545,8 +545,6 @@ function SlipGaji({ result: r, onExportPDF }: { result: Result; onExportPDF?: ()
         </div>
         <Button size="lg" variant="outline" onClick={onExportPDF} className="w-full"><FileDown className="mr-2 h-5 w-5" /> Export PDF</Button>
         <Button size="lg" variant="outline" onClick={() => shareWA(r)} className="w-full"><MessageCircle className="mr-2 h-5 w-5" /> Kirim ke WhatsApp</Button>
-        <Button size="lg" variant="outline" onClick={() => window.dispatchEvent(new CustomEvent("show-install-prompt"))} className="w-full"><Download className="mr-2 h-5 w-5" /> Download Aplikasi</Button>
-        <p className="text-center text-xs text-muted-foreground">download aplikasi untuk akses lebih cepat</p>
       </CardContent>
     </Card>
   );

@@ -173,8 +173,8 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti }: { kru: number; se
             <Palmtree className="h-4 w-4 text-emerald-600" /> Tanggal Cuti
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <div className="min-w-0 space-y-1"><label htmlFor="leave-start" className="text-xs text-muted-foreground">Mulai</label><DateInput id="leave-start" type="date" value={cStart} onChange={(e) => setCStart(e.target.value)} /></div>
-            <div className="min-w-0 space-y-1"><label htmlFor="leave-end" className="text-xs text-muted-foreground">Selesai</label><DateInput id="leave-end" type="date" value={cEnd} onChange={(e) => setCEnd(e.target.value)} /></div>
+            <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1"><label htmlFor="leave-start" className="text-xs text-muted-foreground">Mulai</label><DateInput id="leave-start" type="date" value={cStart} onChange={(e) => setCStart(e.target.value)} /></div>
+            <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1"><label htmlFor="leave-end" className="text-xs text-muted-foreground">Selesai</label><DateInput id="leave-end" type="date" value={cEnd} onChange={(e) => setCEnd(e.target.value)} /></div>
             <Input className="col-span-2" value={cAlasan} onChange={(e) => setCAlasan(e.target.value)} placeholder="Keterangan (cuti tahunan, cuti roster…)" />
             <Button className="col-span-2" variant="outline" onClick={addCuti}><Plus className="mr-2 h-4 w-4" /> Tambah Cuti</Button>
           </div>

@@ -91,7 +91,7 @@ export function OperationLog({
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4">
-          <div className="min-w-0 space-y-1.5">
+          <div className="col-span-2 min-w-0 space-y-1.5 sm:col-span-1">
             <Label htmlFor="shift-date" className="text-xs text-muted-foreground">Tanggal Shift</Label>
             <DateInput id="shift-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
