@@ -255,7 +255,7 @@ function Index() {
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6">
         {tab === "op" && <OperationLog logs={logs} setLogs={setLogs} kru={kru} defaultUnit={form.unit} operator={{ nama: form.nama, nik: form.nik, site: form.site, kru }} />}
 
-        {tab === "kal" && <RosterCalendar kru={kru} setKru={(k) => set("kru")(String(k))} cuti={cuti} setCuti={setCuti} />}
+        {tab === "kal" && <RosterCalendar kru={kru} setKru={(k) => set("kru")(String(k))} cuti={cuti} setCuti={setCuti} logs={logs} />}
 
         {tab === "profil" && (
           <Card>

@@ -91,14 +91,14 @@ export function OperationLog({
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4">
-          <div className="col-span-2 min-w-0 space-y-1.5 sm:col-span-1">
+          <div className="col-span-2 min-w-0 space-y-1.5">
             <Label htmlFor="shift-date" className="text-xs text-muted-foreground">Tanggal Shift</Label>
-            <DateInput id="shift-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Shift (Kru {kru})</Label>
-            <div className="flex h-9 items-center gap-2 rounded-md border bg-muted/40 px-3 text-sm font-medium">
-              {shift === "S" ? <><Sun className="h-4 w-4 text-primary" /> Siang</> : shift === "M" ? <><Moon className="h-4 w-4" /> Malam</> : "OFF"}
+            <div className="relative">
+              <DateInput id="shift-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="pr-36" />
+              <span className="pointer-events-none absolute right-9 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold text-primary">
+                {shift === "S" ? <Sun className="h-3 w-3" /> : shift === "M" ? <Moon className="h-3 w-3" /> : null}
+                {shift === "S" ? "Siang" : shift === "M" ? "Malam" : "OFF"} • Kru {kru}
+              </span>
             </div>
           </div>
           <div className="col-span-2 space-y-1.5">
