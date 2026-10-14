@@ -5,8 +5,10 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
-import { ClipboardList, Pencil, Trash2, Sun, Moon, Save, X } from "lucide-react";
+import { ClipboardList, Pencil, Trash2, Sun, Moon, Save, X, FileDown } from "lucide-react";
 import { getShift } from "@/components/RosterCalendar";
+import { DateInput } from "@/components/DateInput";
+import { exportOperationReport, type OperatorIdentity } from "@/lib/operation-report";
 import { TARGET_HM } from "@/lib/salary";
 
 export type LogEntry = {
@@ -38,12 +40,13 @@ function todayStr() {
 }
 
 export function OperationLog({
-  logs, setLogs, kru, defaultUnit,
+  logs, setLogs, kru, defaultUnit, operator,
 }: {
   logs: LogEntry[];
   setLogs: (l: LogEntry[]) => void;
   kru: number;
   defaultUnit: string;
+  operator: OperatorIdentity;
 }) {
   const [editId, setEditId] = useState<number | null>(null);
   const [date, setDate] = useState(todayStr());
@@ -88,9 +91,9 @@ export function OperationLog({
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground">Tanggal</Label>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <div className="col-span-2 min-w-0 space-y-1.5 sm:col-span-1">
+            <Label htmlFor="shift-date" className="text-xs text-muted-foreground">Tanggal Shift</Label>
+            <DateInput id="shift-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Shift (Kru {kru})</Label>
@@ -131,47 +134,56 @@ export function OperationLog({
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between gap-2">
+      <Card className="gap-3 py-4">
+        <CardHeader className="px-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-base">Akumulasi Bulan</CardTitle>
-            <Input type="month" className="w-40" value={viewKey} onChange={(e) => setViewKey(e.target.value)} aria-label="Pilih bulan" />
+            <div className="flex flex-wrap items-center gap-2">
+              <DateInput type="month" className="w-44" value={viewKey} onChange={(e) => setViewKey(e.target.value)} aria-label="Pilih bulan" />
+              <Button size="sm" variant="outline" disabled={!sum.list.length} onClick={() => exportOperationReport(logs, key, operator)}>
+                <FileDown className="h-4 w-4" /> Download Rekap HM (PDF)
+              </Button>
+            </div>
           </div>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid grid-cols-2 gap-3 text-center">
-            <div className="rounded-md border p-3">
-              <div className="text-2xl font-bold tabular-nums text-primary">{sum.hm}</div>
-              <div className="text-xs text-muted-foreground">Total HM</div>
+        <CardContent className="space-y-3 px-4">
+          <div className="overflow-hidden rounded-md border bg-muted/20">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">
+              <div className="text-xs text-muted-foreground">Total HM <strong className="ml-1 text-base font-bold tabular-nums text-primary">{sum.hm.toFixed(1)} HM</strong></div>
+              <div className="text-xs text-muted-foreground">Overtime <strong className="ml-1 text-base font-bold tabular-nums text-foreground">{sum.ot.toFixed(1)} Jam OT</strong></div>
+              <p className="text-[11px] text-muted-foreground sm:ml-auto">
+                {sum.hm >= TARGET_HM ? `Target ${TARGET_HM} HM tercapai` : `Sisa ${(TARGET_HM - sum.hm).toFixed(1)} HM lagi`}
+              </p>
             </div>
-            <div className="rounded-md border p-3">
-              <div className="text-2xl font-bold tabular-nums">{sum.ot}</div>
-              <div className="text-xs text-muted-foreground">Total Overtime (jam)</div>
-            </div>
+            <Progress value={pct} className="h-1.5 rounded-none" />
           </div>
-          <Progress value={pct} />
-          <p className="text-xs text-muted-foreground">
-            {sum.hm >= TARGET_HM ? "Target 180 HM tercapai 🎉" : `Kurang ${(TARGET_HM - sum.hm).toFixed(1)} HM lagi menuju target 180`}
-          </p>
-          <div className="space-y-2">
-            {sum.list.length === 0 && <p className="text-sm text-muted-foreground">Belum ada catatan di bulan ini.</p>}
-            {sum.list.map((l) => (
-              <div key={l.id} className="flex items-center justify-between rounded-md border p-2 text-sm">
-                <div>
-                  <div className="font-medium">{l.date.slice(8)}/{l.date.slice(5, 7)} • {l.unit || "-"}</div>
-                  <div className="text-xs text-muted-foreground tabular-nums">
-                    {l.hmAwal} → {l.hmAkhir} = {(l.hmAkhir - l.hmAwal).toFixed(1)} HM{l.ot ? ` • OT ${l.ot} jam` : ""}
-                  </div>
-                  {l.catatan && <div className="text-xs italic text-muted-foreground">📝 {l.catatan}</div>}
-                </div>
-                <div className="flex">
-                  <Button size="icon" variant="ghost" aria-label="Edit" onClick={() => edit(l)}><Pencil className="h-4 w-4" /></Button>
-                  <Button size="icon" variant="ghost" aria-label="Hapus" onClick={() => confirm("Hapus catatan ini?") && setLogs(logs.filter((x) => x.id !== l.id))}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
+          <div className="overflow-x-auto rounded-md border" role="region" aria-label="Rekap logbook harian" tabIndex={0}>
+            <table className="logbook-table w-full min-w-[780px] border-collapse text-xs">
+              <caption className="sr-only">Rekap HM dan overtime bulan {key}</caption>
+              <thead className="bg-muted text-muted-foreground">
+                <tr>{["Tgl", "Unit", "HM Awal", "HM Akhir", "Total HM", "OT", "Catatan / Keterangan", "Aksi"].map((label) => <th key={label} scope="col" className={`px-2 py-2 font-semibold ${["HM Awal", "HM Akhir", "Total HM", "OT"].includes(label) ? "text-right" : label === "Tgl" || label === "Aksi" ? "text-center" : "text-left"}`}>{label}</th>)}</tr>
+              </thead>
+              <tbody>
+                {sum.list.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">Belum ada catatan di bulan ini.</td></tr>}
+                {sum.list.map((l) => (
+                  <tr key={l.id} className="odd:bg-card even:bg-muted/30 hover:bg-accent/60">
+                    <td className="whitespace-nowrap px-2 py-1.5 text-center tabular-nums">{l.date.slice(8)}/{l.date.slice(5, 7)}</td>
+                    <td className="max-w-32 break-words px-2 py-1.5 font-medium">{l.unit || "-"}</td>
+                    <td className="px-2 py-1.5 text-right font-mono tabular-nums">{l.hmAwal}</td>
+                    <td className="px-2 py-1.5 text-right font-mono tabular-nums">{l.hmAkhir}</td>
+                    <td className="px-2 py-1.5 text-right font-mono font-bold tabular-nums text-primary">{Math.max(0, l.hmAkhir - l.hmAwal).toFixed(1)}</td>
+                    <td className="px-2 py-1.5 text-right font-mono tabular-nums">{l.ot.toFixed(1)}</td>
+                    <td className="min-w-40 max-w-64 break-words px-2 py-1.5">{l.catatan || "-"}</td>
+                    <td className="w-20 px-1 py-1">
+                      <div className="flex justify-center">
+                        <Button size="icon" variant="ghost" className="h-8 w-8" title="Edit catatan" aria-label="Edit" onClick={() => edit(l)}><Pencil className="h-3.5 w-3.5" /></Button>
+                        <Button size="icon" variant="ghost" className="h-8 w-8" title="Hapus catatan" aria-label="Hapus" onClick={() => confirm("Hapus catatan ini?") && setLogs(logs.filter((x) => x.id !== l.id))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </CardContent>
       </Card>
