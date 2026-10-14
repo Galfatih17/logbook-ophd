@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DateInput } from "@/components/DateInput";
+import type { LogEntry } from "@/components/OperationLog";
 import { Input } from "@/components/ui/input";
 import { Plus, Trash2, Palmtree } from "lucide-react";
 import { CalendarDays, ChevronLeft, ChevronRight, Sun, Moon } from "lucide-react";
@@ -61,15 +61,18 @@ export function countCuti(kru: number, cuti: Cuti[], y: number, m: number) {
   return k;
 }
 
-export function RosterCalendar({ kru, setKru, cuti, setCuti }: { kru: number; setKru: (k: number) => void; cuti: Cuti[]; setCuti: (c: Cuti[]) => void }) {
-  const [cStart, setCStart] = useState("");
-  const [cEnd, setCEnd] = useState("");
+export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: number; setKru: (k: number) => void; cuti: Cuti[]; setCuti: (c: Cuti[]) => void; logs: LogEntry[] }) {
+  const [sel, setSel] = useState("");
+  const [cDays, setCDays] = useState("");
   const [cAlasan, setCAlasan] = useState("");
   const addCuti = () => {
-    if (!cStart) return;
-    const end = cEnd && cEnd >= cStart ? cEnd : cStart;
-    setCuti([...cuti, { id: Date.now(), start: cStart, end, alasan: cAlasan.trim() || "Cuti" }].sort((a, b) => a.start.localeCompare(b.start)));
-    setCStart(""); setCEnd(""); setCAlasan("");
+    if (!sel) return;
+    const n = Math.max(1, parseInt(cDays) || 1);
+    const [y, m, d] = sel.split("-").map(Number);
+    const e = new Date(y, m - 1, d + n - 1);
+    const end = ds(e.getFullYear(), e.getMonth(), e.getDate());
+    setCuti([...cuti, { id: Date.now(), start: sel, end, alasan: cAlasan.trim() || "Cuti" }].sort((a, b) => a.start.localeCompare(b.start)));
+    setCDays(""); setCAlasan("");
   };
   const [today, setToday] = useState<Date | null>(null);
   const [ym, setYm] = useState({ y: 2026, m: 9 });
@@ -77,6 +80,7 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti }: { kru: number; se
   useEffect(() => {
     const t = new Date();
     setToday(t);
+    setSel(ds(t.getFullYear(), t.getMonth(), t.getDate()));
     setYm({ y: t.getFullYear(), m: t.getMonth() });
   }, []);
 
@@ -154,12 +158,15 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti }: { kru: number; se
           {days.map(({ d, s }) => {
             const isToday = today && today.getFullYear() === ym.y && today.getMonth() === ym.m && today.getDate() === d;
             const c = isCuti(cuti, ym.y, ym.m, d);
+            const key = ds(ym.y, ym.m, d);
+            const hasLog = logs.some((l) => l.date === key);
             const cls = c ? "bg-emerald-600 text-white" : s === "OFF" ? "bg-primary text-primary-foreground" : s === "M" ? "bg-secondary text-secondary-foreground" : "bg-card";
             return (
-              <div key={d} className={`flex flex-col items-center rounded-md border py-1 ${cls} ${isToday ? "ring-2 ring-primary" : ""}`}>
+              <button type="button" key={d} onClick={() => setSel(key)} className={`relative flex flex-col items-center rounded-md border py-1 ${cls} ${sel === key ? "ring-2 ring-foreground" : isToday ? "ring-2 ring-primary" : ""}`}>
                 <span className="font-semibold">{d}</span>
                 {c ? <span className="text-[9px] font-bold">CUTI</span> : s === "S" ? <Sun className="h-3 w-3" /> : s === "M" ? <Moon className="h-3 w-3" /> : <span className="text-[9px] font-bold">OFF</span>}
-              </div>
+                {hasLog && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-primary" />}
+              </button>
             );
           })}
         </div>
@@ -168,27 +175,47 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti }: { kru: number; se
           <span>Siang {siang} • Malam {malam} • Kerja {kerja} hari{cutiBulan ? ` (termasuk ${cutiBulan} hari cuti)` : ""}</span>
         </div>
 
-        <div className="space-y-3 rounded-md border p-3">
-          <div className="flex items-center gap-2 text-sm font-semibold">
-            <Palmtree className="h-4 w-4 text-emerald-600" /> Tanggal Cuti
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1"><label htmlFor="leave-start" className="text-xs text-muted-foreground">Mulai</label><DateInput id="leave-start" type="date" value={cStart} onChange={(e) => setCStart(e.target.value)} /></div>
-            <div className="col-span-2 min-w-0 space-y-1 sm:col-span-1"><label htmlFor="leave-end" className="text-xs text-muted-foreground">Selesai</label><DateInput id="leave-end" type="date" value={cEnd} onChange={(e) => setCEnd(e.target.value)} /></div>
-            <Input className="col-span-2" value={cAlasan} onChange={(e) => setCAlasan(e.target.value)} placeholder="Keterangan (cuti tahunan, cuti roster…)" />
-            <Button className="col-span-2" variant="outline" onClick={addCuti}><Plus className="mr-2 h-4 w-4" /> Tambah Cuti</Button>
-          </div>
-          <p className="text-[11px] text-muted-foreground">Hari cuti tetap dibayar uang hadir dan tidak dihitung absen.</p>
-          {cuti.map((c) => (
-            <div key={c.id} className="flex items-center justify-between rounded-md border border-emerald-600/40 bg-emerald-600/10 p-2 text-sm">
-              <div>
-                <div className="font-medium">{c.alasan}</div>
-                <div className="text-xs text-muted-foreground">{c.start}{c.end !== c.start ? ` s/d ${c.end}` : ""}</div>
+        {sel && (() => {
+          const [sy, sm, sd] = sel.split("-").map(Number);
+          const s = getShift(kru, sy, sm - 1, sd);
+          const c = isCuti(cuti, sy, sm - 1, sd);
+          const dayLogs = logs.filter((l) => l.date === sel);
+          const hm = dayLogs.reduce((a, l) => a + Math.max(0, l.hmAkhir - l.hmAwal), 0);
+          const ot = dayLogs.reduce((a, l) => a + l.ot, 0);
+          const notes = dayLogs.map((l) => l.catatan).filter(Boolean);
+          return (
+            <div className="space-y-2 rounded-md border p-3 text-sm">
+              <div className="flex items-center justify-between gap-2">
+                <b>{new Date(sy, sm - 1, sd).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</b>
+                <span className="flex items-center gap-1 rounded bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
+                  {s === "S" ? <Sun className="h-3 w-3" /> : s === "M" ? <Moon className="h-3 w-3" /> : null}{label(s)}
+                </span>
               </div>
-              <Button size="icon" variant="ghost" aria-label="Hapus cuti" onClick={() => setCuti(cuti.filter((x) => x.id !== c.id))}><Trash2 className="h-4 w-4" /></Button>
+              {dayLogs.length > 0 ? (
+                <div className="text-xs">
+                  <div>HM: <b className="text-primary tabular-nums">{hm.toFixed(1)} jam</b>{ot ? ` • OT ${ot} jam` : ""} • Unit {dayLogs.map((l) => l.unit).join(", ")}</div>
+                  {notes.map((n, i) => <div key={i} className="text-muted-foreground">📝 {n}</div>)}
+                </div>
+              ) : <div className="text-xs text-muted-foreground">Belum ada catatan HM di tanggal ini.</div>}
+              {c ? (
+                <div className="flex items-center justify-between rounded-md border border-emerald-600/40 bg-emerald-600/10 p-2">
+                  <div><div className="font-medium">CUTI: {c.alasan}</div><div className="text-xs text-muted-foreground">{c.start}{c.end !== c.start ? ` s/d ${c.end}` : ""}</div></div>
+                  <Button size="icon" variant="ghost" aria-label="Hapus cuti" onClick={() => setCuti(cuti.filter((x) => x.id !== c.id))}><Trash2 className="h-4 w-4" /></Button>
+                </div>
+              ) : (
+                <div className="space-y-2 rounded-md border border-dashed p-2">
+                  <div className="flex items-center gap-1 text-xs font-semibold"><Palmtree className="h-3.5 w-3.5 text-emerald-600" /> Tandai Cuti</div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Input inputMode="numeric" value={cDays} onChange={(e) => setCDays(e.target.value)} placeholder="Jumlah hari (1)" />
+                    <Input value={cAlasan} onChange={(e) => setCAlasan(e.target.value)} placeholder="Keterangan" />
+                  </div>
+                  <Button className="w-full" variant="outline" size="sm" onClick={addCuti}><Plus className="mr-1 h-4 w-4" /> Simpan Cuti</Button>
+                </div>
+              )}
+              <p className="text-[11px] text-muted-foreground">Hari cuti tetap dibayar uang hadir dan tidak dihitung absen.</p>
             </div>
-          ))}
-        </div>
+          );
+        })()}
       </CardContent>
     </Card>
   );
