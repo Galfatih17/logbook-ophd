@@ -1,7 +1,8 @@
 // Single guarded registrar for the offline service worker.
 export async function registerServiceWorker() {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
-  const host = window.location.hostname;
+  const host = window.location.hostname.toLowerCase();
+  const firstLabel = host.split(".")[0] ?? "";
   const inIframe = (() => {
     try {
       return window.self !== window.top;
@@ -9,11 +10,16 @@ export async function registerServiceWorker() {
       return true;
     }
   })();
+  const isLovablePreviewHost =
+    /\.(?:lovable\.app|gpt-eng\.com|gptengineer\.run)$/.test(host) &&
+    /^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/.test(firstLabel);
+  const isProjectDevHost =
+    /^project--[^.]+-dev\.(?:lovable\.app|gpt-eng\.com|gptengineer\.run)$/.test(host);
   const blocked =
     !import.meta.env.PROD ||
     inIframe ||
-    host.startsWith("id-preview--") ||
-    host.startsWith("preview--") ||
+    isLovablePreviewHost ||
+    isProjectDevHost ||
     host === "lovableproject.com" ||
     host.endsWith(".lovableproject.com") ||
     host === "lovableproject-dev.com" ||
@@ -23,17 +29,36 @@ export async function registerServiceWorker() {
     new URLSearchParams(window.location.search).get("sw") === "off";
 
   if (blocked) {
-    const regs = await navigator.serviceWorker.getRegistrations();
-    await Promise.all(
-      regs
-        .filter((r) => r.active?.scriptURL.endsWith("/sw.js") || r.installing?.scriptURL.endsWith("/sw.js") || r.waiting?.scriptURL.endsWith("/sw.js"))
-        .map((r) => r.unregister()),
-    );
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.allSettled(
+        regs
+          .filter(
+            (registration) =>
+              registration.active?.scriptURL.endsWith("/sw.js") ||
+              registration.installing?.scriptURL.endsWith("/sw.js") ||
+              registration.waiting?.scriptURL.endsWith("/sw.js"),
+          )
+          .map((registration) => registration.unregister()),
+      );
+    } catch {
+      // Preview and development remain usable if browser cleanup is unavailable.
+    }
     return;
   }
   try {
-    await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    const registration = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
     if (navigator.storage?.persist) await navigator.storage.persist();
+
+    // Workbox's navigation cache is populated by the first online visit. Cache
+    // the current route immediately so the app can reopen offline after install.
+    try {
+      const cache = await caches.open(`workbox-runtime-${registration.scope}`);
+      const currentPage = new URL(window.location.pathname, window.location.origin).href;
+      if (!(await cache.match(currentPage))) await cache.add(currentPage);
+    } catch {
+      // The service worker can still cache future navigations if this fails.
+    }
   } catch (e) {
     console.warn("SW registration failed", e);
   }

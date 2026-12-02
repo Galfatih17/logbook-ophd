@@ -37,13 +37,14 @@ export default defineConfig({
                 request.mode === "navigate" && !url.pathname.startsWith("/~oauth"),
               handler: "NetworkFirst",
               options: {
-                cacheName: "pages",
                 networkTimeoutSeconds: 4,
-                expiration: { maxEntries: 20 },
               },
             },
             {
-              urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith("/assets/"),
+              urlPattern: ({ url, sameOrigin }) =>
+                sameOrigin &&
+                url.pathname.startsWith("/assets/") &&
+                /-[A-Za-z0-9_-]{8,}\.[^/]+$/.test(url.pathname),
               handler: "CacheFirst",
               options: { cacheName: "assets", expiration: { maxEntries: 200 } },
             },
