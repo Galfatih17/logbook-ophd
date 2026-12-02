@@ -138,10 +138,12 @@ export function OperationLog({
         <CardHeader className="px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-base">Akumulasi Bulan</CardTitle>
-            <div className="flex flex-wrap items-center gap-2">
-              <DateInput type="month" className="w-44" value={viewKey} onChange={(e) => setViewKey(e.target.value)} aria-label="Pilih bulan" />
-              <Button size="sm" variant="outline" disabled={!sum.list.length} onClick={() => exportOperationReport(logs, key, operator)}>
-                <FileDown className="h-4 w-4" /> Download Rekap HM (PDF)
+            <div className="flex w-full flex-nowrap items-center gap-2 sm:w-auto">
+              <DateInput type="month" className="w-44 min-w-0 flex-1 sm:flex-none" value={viewKey} onChange={(e) => setViewKey(e.target.value)} aria-label="Pilih bulan" />
+              <Button size="sm" variant="outline" className="shrink-0 whitespace-nowrap px-2 sm:px-3" disabled={!sum.list.length} onClick={() => exportOperationReport(logs, key, operator)}>
+                <FileDown className="h-4 w-4" />
+                <span className="sm:hidden">Unduh PDF</span>
+                <span className="hidden sm:inline">Download Rekap HM (PDF)</span>
               </Button>
             </div>
           </div>
