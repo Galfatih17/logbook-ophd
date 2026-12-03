@@ -19,7 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Plus, Trash2, Palmtree } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { CalendarDays, ChevronLeft, ChevronRight, Sun, Moon } from "lucide-react";
 
 // Patokan: Kru 24 OFF pada Sabtu 10 Oktober 2026, lalu 7 Siang, 6 Malam, OFF, 6 Siang, 7 Malam, OFF.
@@ -123,8 +123,6 @@ export function countCuti(kru: number, cuti: Cuti[], y: number, m: number) {
 
 export function RosterCalendar({ kru, setKru, cuti, setCuti, logs, onEditOperation }: { kru: number; setKru: (k: number) => void; cuti: Cuti[]; setCuti: (c: Cuti[]) => void; logs: LogEntry[]; onEditOperation: (date: string, logId: number | null) => void }) {
   const [sel, setSel] = useState("");
-  const [cDays, setCDays] = useState("");
-  const [cAlasan, setCAlasan] = useState("");
   const [calendarNotes, setCalendarNotes] = useState<CalendarNote[]>([]);
   const [calendarReminders, setCalendarReminders] = useState<CalendarReminder[]>([]);
   const [pendingCutiStart, setPendingCutiStart] = useState<string | null>(null);
@@ -135,15 +133,6 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs, onEditOperati
   const [actionError, setActionError] = useState("");
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggered = useRef(false);
-  const addCuti = () => {
-    if (!sel) return;
-    const n = Math.max(1, parseInt(cDays) || 1);
-    const [y, m, d] = sel.split("-").map(Number);
-    const e = new Date(y, m - 1, d + n - 1);
-    const end = ds(e.getFullYear(), e.getMonth(), e.getDate());
-    setCuti([...cuti, { id: Date.now(), start: sel, end, alasan: cAlasan.trim() || "Cuti" }].sort((a, b) => a.start.localeCompare(b.start)));
-    setCDays(""); setCAlasan("");
-  };
   const [today, setToday] = useState<Date | null>(null);
   const [ym, setYm] = useState({ y: 2026, m: 9 });
   const [nationalHolidays, setNationalHolidays] = useState<NationalHoliday[]>([]);
@@ -516,22 +505,13 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs, onEditOperati
                   }}><Trash2 className="h-3.5 w-3.5" /></Button>
                 </div>
               ))}
-              {c ? (
+              {c && (
                 <div className="flex items-center justify-between rounded-md border border-emerald-600/40 bg-emerald-600/10 p-2">
                   <div><div className="font-medium">CUTI: {c.alasan}</div><div className="text-xs text-muted-foreground">{c.start}{c.end !== c.start ? ` s/d ${c.end}` : ""}</div></div>
                   <Button size="icon" variant="ghost" aria-label="Hapus cuti" onClick={() => setCuti(cuti.filter((x) => x.id !== c.id))}><Trash2 className="h-4 w-4" /></Button>
                 </div>
-              ) : (
-                <div className="space-y-2 rounded-md border border-dashed p-2">
-                  <div className="flex items-center gap-1 text-xs font-semibold"><Palmtree className="h-3.5 w-3.5 text-emerald-600" /> Tandai Cuti</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Input inputMode="numeric" value={cDays} onChange={(e) => setCDays(e.target.value)} placeholder="Jumlah hari (1)" />
-                    <Input value={cAlasan} onChange={(e) => setCAlasan(e.target.value)} placeholder="Keterangan" />
-                  </div>
-                  <Button className="w-full" variant="outline" size="sm" onClick={addCuti}><Plus className="mr-1 h-4 w-4" /> Simpan Cuti</Button>
-                </div>
               )}
-              <p className="text-[11px] text-muted-foreground">Hari cuti tetap dibayar uang hadir dan tidak dihitung absen.</p>
+              {c && <p className="text-[11px] text-muted-foreground">Hari cuti tetap dibayar uang hadir dan tidak dihitung absen.</p>}
             </div>
           );
         })()}
