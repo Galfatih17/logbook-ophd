@@ -180,9 +180,6 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
           const s = getShift(kru, sy, sm - 1, sd);
           const c = isCuti(cuti, sy, sm - 1, sd);
           const dayLogs = logs.filter((l) => l.date === sel);
-          const hm = dayLogs.reduce((a, l) => a + Math.max(0, l.hmAkhir - l.hmAwal), 0);
-          const ot = dayLogs.reduce((a, l) => a + l.ot, 0);
-          const notes = dayLogs.map((l) => l.catatan).filter(Boolean);
           return (
             <div className="space-y-2 rounded-md border p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
@@ -192,9 +189,24 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
                 </span>
               </div>
               {dayLogs.length > 0 ? (
-                <div className="text-xs">
-                  <div>HM: <b className="text-primary tabular-nums">{hm.toFixed(1)} jam</b>{ot ? ` • OT ${ot} jam` : ""} • Unit {dayLogs.map((l) => l.unit).join(", ")}</div>
-                  {notes.map((n, i) => <div key={i} className="text-muted-foreground">📝 {n}</div>)}
+                <div className="space-y-2">
+                  {dayLogs.map((log) => {
+                    const hm = Math.max(0, log.hmAkhir - log.hmAwal);
+                    return (
+                      <div key={log.id} className="space-y-1 rounded-md bg-muted/40 p-2 text-xs">
+                        {log.unit && <div className="font-medium">Unit {log.unit}</div>}
+                        <div>
+                          Catatan HM: <b className="text-primary tabular-nums">{log.hmAwal}–{log.hmAkhir} ({hm.toFixed(1)} jam)</b>
+                        </div>
+                        <div>
+                          Catatan overtime: <b className="tabular-nums">{log.ot.toFixed(1)} jam</b>
+                        </div>
+                        <div className="break-words text-muted-foreground">
+                          Catatan keterangan: {log.catatan || "Tidak ada keterangan"}
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               ) : <div className="text-xs text-muted-foreground">Belum ada catatan HM di tanggal ini.</div>}
               {c ? (
