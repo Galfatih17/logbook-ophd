@@ -353,14 +353,11 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs, onEditOperati
 
   return (
     <Card>
-      <CardHeader>
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
         <CardTitle className="flex items-center gap-2">
           <CalendarDays className="h-5 w-5 text-primary" /> Kalender Roster Kru
         </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground">Kru</span>
+        <div className="flex shrink-0 items-center">
           <Select value={String(kru)} onValueChange={(v) => setKru(Number(v))}>
             <SelectTrigger className="w-28"><SelectValue /></SelectTrigger>
             <SelectContent>
@@ -370,7 +367,8 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs, onEditOperati
             </SelectContent>
           </Select>
         </div>
-
+      </CardHeader>
+      <CardContent className="space-y-4">
         {info && (
           <div className="rounded-md border bg-primary/5 p-3 text-sm">
             <div>Hari ini: <b className="text-primary">{todayCuti ? `CUTI (${todayCuti.alasan})` : label(info.cur)}</b></div>
@@ -388,7 +386,7 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs, onEditOperati
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground" aria-live="polite">
-          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-500" /> Libur nasional / cuti bersama</span>
+          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-red-500" /> Libur nasional / cuti bersama</span>
           <span>{holidaySync === "syncing" ? "Menyinkronkan kalender…" : holidaySync === "cached" ? "Memuat ulang data tersimpan…" : holidaySync === "synced" ? "Kalender nasional diperbarui" : holidaySync === "offline" ? "Menggunakan data tersimpan (offline)" : "Kalender nasional belum dapat dimuat"}</span>
         </div>
 
@@ -422,11 +420,11 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs, onEditOperati
                 onClick={() => selectDate(key)}
                 aria-label={`${key}${hasHoliday ? ", libur nasional atau cuti bersama" : ""}${hasLog ? ", ada logbook Operation" : ""}${hasAnnotation ? ", ada catatan atau pengingat" : ""}`}
                 style={{ touchAction: "manipulation", userSelect: "none", WebkitTouchCallout: "none" }}
-                className={`relative flex flex-col select-none items-center rounded-md border py-1 ${cls} ${sel === key ? "ring-2 ring-foreground" : isToday ? "ring-2 ring-primary" : ""}`}
+                className={`relative flex flex-col select-none items-center rounded-md border py-1 ${hasHoliday ? "border-2 border-red-500" : ""} ${cls} ${sel === key ? "ring-2 ring-foreground" : isToday ? "ring-2 ring-primary" : ""}`}
               >
                 <span className="font-semibold">{d}</span>
                 {c ? <span className="text-[9px] font-bold">CUTI</span> : s === "S" ? <Sun className="h-3 w-3" /> : s === "M" ? <Moon className="h-3 w-3" /> : <span className="text-[9px] font-bold">OFF</span>}
-                {hasHoliday && <span className="absolute left-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-amber-500 ring-1 ring-background" />}
+                {hasHoliday && <span className="absolute left-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-red-500 ring-1 ring-background" />}
                 {hasLog && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-primary" />}
                 {hasAnnotation && <span className="absolute bottom-0.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-violet-500 ring-1 ring-background" />}
               </button>
