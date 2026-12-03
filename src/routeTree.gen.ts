@@ -10,33 +10,43 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiNationalHolidaysRouteImport } from './routes/api.national-holidays'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiNationalHolidaysRoute = ApiNationalHolidaysRouteImport.update({
+  id: '/api/national-holidays',
+  path: '/api/national-holidays',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/api/national-holidays': typeof ApiNationalHolidaysRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/api/national-holidays': typeof ApiNationalHolidaysRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/api/national-holidays': typeof ApiNationalHolidaysRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/api/national-holidays'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/api/national-holidays'
+  id: '__root__' | '/' | '/api/national-holidays'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ApiNationalHolidaysRoute: typeof ApiNationalHolidaysRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +58,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/national-holidays': {
+      id: '/api/national-holidays'
+      path: '/api/national-holidays'
+      fullPath: '/api/national-holidays'
+      preLoaderRoute: typeof ApiNationalHolidaysRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiNationalHolidaysRoute: ApiNationalHolidaysRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

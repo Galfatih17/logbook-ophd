@@ -46,6 +46,22 @@ export function countKerja(kru: number, y: number, m: number) {
 
 export type Cuti = { id: number; start: string; end: string; alasan: string };
 
+type NationalHoliday = {
+  date: string;
+  name: string;
+  type: "Libur nasional" | "Cuti bersama";
+  note: string;
+};
+
+function isNationalHoliday(value: unknown): value is NationalHoliday {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<NationalHoliday>;
+  return typeof item.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.date)
+    && typeof item.name === "string"
+    && (item.type === "Libur nasional" || item.type === "Cuti bersama")
+    && typeof item.note === "string";
+}
+
 function ds(y: number, m: number, d: number) {
   return `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
@@ -76,6 +92,8 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
   };
   const [today, setToday] = useState<Date | null>(null);
   const [ym, setYm] = useState({ y: 2026, m: 9 });
+  const [nationalHolidays, setNationalHolidays] = useState<NationalHoliday[]>([]);
+  const [holidaySync, setHolidaySync] = useState<"syncing" | "cached" | "synced" | "offline" | "error">("syncing");
 
   useEffect(() => {
     const t = new Date();
@@ -84,11 +102,64 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
     setYm({ y: t.getFullYear(), m: t.getMonth() });
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    const cacheKey = `national-holidays-${ym.y}`;
+    let hasCache = false;
+    let cached: NationalHoliday[] = [];
+    try {
+      const stored = localStorage.getItem(cacheKey);
+      hasCache = stored !== null;
+      cached = stored ? (JSON.parse(stored) as unknown[]).filter(isNationalHoliday) : [];
+    } catch {
+      hasCache = false;
+    }
+    setNationalHolidays(cached);
+    setHolidaySync(hasCache ? "cached" : "syncing");
+
+    const controller = new AbortController();
+    fetch(`/api/national-holidays?year=${ym.y}`, { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Kalender nasional gagal dimuat");
+        return response.json() as Promise<unknown>;
+      })
+      .then((result) => {
+        if (!Array.isArray(result) || !result.every(isNationalHoliday)) {
+          throw new Error("Format kalender nasional tidak valid");
+        }
+        if (!active) return;
+        setNationalHolidays(result);
+        setHolidaySync("synced");
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(result));
+        } catch {
+          // Tetap tampilkan data terbaru meski penyimpanan lokal tidak tersedia.
+        }
+      })
+      .catch(() => {
+        if (active) setHolidaySync(hasCache ? "offline" : "error");
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [ym.y]);
+
   const days = useMemo(() => {
     const count = new Date(ym.y, ym.m + 1, 0).getDate();
     return Array.from({ length: count }, (_, i) => ({ d: i + 1, s: getShift(kru, ym.y, ym.m, i + 1) }));
   }, [kru, ym]);
   const firstDow = new Date(ym.y, ym.m, 1).getDay();
+  const holidaysByDate = useMemo(() => {
+    const grouped = new Map<string, NationalHoliday[]>();
+    for (const holiday of nationalHolidays) {
+      const onDate = grouped.get(holiday.date) ?? [];
+      onDate.push(holiday);
+      grouped.set(holiday.date, onDate);
+    }
+    return grouped;
+  }, [nationalHolidays]);
   const kerja = days.filter((x) => x.s !== "OFF").length;
   const cutiBulan = countCuti(kru, cuti, ym.y, ym.m);
   const todayCuti = today ? isCuti(cuti, today.getFullYear(), today.getMonth(), today.getDate()) : undefined;
@@ -152,6 +223,11 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
           <Button variant="ghost" size="icon" onClick={() => shiftMonth(1)}><ChevronRight /></Button>
         </div>
 
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground" aria-live="polite">
+          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-amber-500" /> Libur nasional / cuti bersama</span>
+          <span>{holidaySync === "syncing" ? "Menyinkronkan kalender…" : holidaySync === "cached" ? "Memuat ulang data tersimpan…" : holidaySync === "synced" ? "Kalender nasional diperbarui" : holidaySync === "offline" ? "Menggunakan data tersimpan (offline)" : "Kalender nasional belum dapat dimuat"}</span>
+        </div>
+
         <div className="grid grid-cols-7 gap-1 text-center text-xs">
           {DAYS.map((d) => <div key={d} className="font-medium text-muted-foreground">{d}</div>)}
           {Array.from({ length: firstDow }).map((_, i) => <div key={`e${i}`} />)}
@@ -160,11 +236,13 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
             const c = isCuti(cuti, ym.y, ym.m, d);
             const key = ds(ym.y, ym.m, d);
             const hasLog = logs.some((l) => l.date === key);
+            const hasHoliday = holidaysByDate.has(key);
             const cls = c ? "bg-emerald-600 text-white" : s === "OFF" ? "bg-primary text-primary-foreground" : s === "M" ? "bg-secondary text-secondary-foreground" : "bg-card";
             return (
               <button type="button" key={d} onClick={() => setSel(key)} className={`relative flex flex-col items-center rounded-md border py-1 ${cls} ${sel === key ? "ring-2 ring-foreground" : isToday ? "ring-2 ring-primary" : ""}`}>
                 <span className="font-semibold">{d}</span>
                 {c ? <span className="text-[9px] font-bold">CUTI</span> : s === "S" ? <Sun className="h-3 w-3" /> : s === "M" ? <Moon className="h-3 w-3" /> : <span className="text-[9px] font-bold">OFF</span>}
+                {hasHoliday && <span className="absolute left-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-amber-500 ring-1 ring-background" />}
                 {hasLog && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-primary" />}
               </button>
             );
@@ -180,6 +258,7 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
           const s = getShift(kru, sy, sm - 1, sd);
           const c = isCuti(cuti, sy, sm - 1, sd);
           const dayLogs = logs.filter((l) => l.date === sel);
+          const dayHolidays = holidaysByDate.get(sel) ?? [];
           return (
             <div className="space-y-2 rounded-md border p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
@@ -188,6 +267,16 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
                   {s === "S" ? <Sun className="h-3 w-3" /> : s === "M" ? <Moon className="h-3 w-3" /> : null}{label(s)}
                 </span>
               </div>
+              {dayHolidays.length > 0 && (
+                <div className="space-y-1 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200" role="note">
+                  {dayHolidays.map((holiday) => (
+                    <div key={`${holiday.date}-${holiday.name}`}>
+                      <div className="font-semibold">{holiday.type}: {holiday.name}</div>
+                      {holiday.note && <div className="mt-0.5 text-[11px] opacity-80">{holiday.note}</div>}
+                    </div>
+                  ))}
+                </div>
+              )}
               {dayLogs.length > 0 ? (
                 <div className="space-y-2">
                   {dayLogs.map((log) => {

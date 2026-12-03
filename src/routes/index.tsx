@@ -20,7 +20,7 @@ import autoTable from "jspdf-autotable";
 import {
   calcBPJS, calcBonusKehadiran, calcInsentifKinerja, calcOvertimeAmount, formatRupiah,
 } from "@/lib/salary";
-import { getTarifTER, getPajakProgresif, kategoriTER, PTKP_STATUSES, type PtkpStatus } from "@/lib/tax-rates";
+import { getTarifTER, kategoriTER, PTKP_STATUSES, type PtkpStatus } from "@/lib/tax-rates";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -45,7 +45,7 @@ function num(v: string): number {
   return isFinite(n) ? n : 0;
 }
 
-const PROFILE_KEYS = ["nama", "nik", "site", "kru", "unit", "gajiPokok", "uangHadir", "status", "skemaPajak"] as const;
+const PROFILE_KEYS = ["nama", "nik", "site", "kru", "unit", "gajiPokok", "uangHadir", "status"] as const;
 const MONTHLY_KEYS = [
   "jamOT", "hmOperasi", "izin", "sakit", "mangkir", "hariKerja", "bonusSafety", "rewardBestOperator",
   "pendapatanLain", "tunjKesehatan", "subsidiPajak", "bpjsKes", "bpjsTk", "bpjsJp", "potonganLain",
@@ -54,7 +54,7 @@ type Key = (typeof PROFILE_KEYS)[number] | (typeof MONTHLY_KEYS)[number];
 type Form = Record<Key, string>;
 
 const EMPTY: Form = Object.fromEntries(
-  [...PROFILE_KEYS, ...MONTHLY_KEYS].map((k) => [k, k === "status" ? "TK/0" : k === "skemaPajak" ? "TER" : k === "kru" ? "24" : ""]),
+  [...PROFILE_KEYS, ...MONTHLY_KEYS].map((k) => [k, k === "status" ? "TK/0" : k === "kru" ? "24" : ""]),
 ) as Form;
 
 function buildResult(f: Form) {
@@ -82,11 +82,11 @@ function buildResult(f: Form) {
   };
   const status = f.status as PtkpStatus;
   const terRaw = getTarifTER(status, bruto);
-  const prog = getPajakProgresif(status, bruto, bpjs.tenagaKerja, bpjs.pensiun);
-  const isProg = f.skemaPajak === "PROG";
-  const ter = isProg
-    ? { ...terRaw, pajak: prog.pajak, label: "PPh 21 Progresif Ps. 17", sub: `PKP ${formatRupiah(prog.pkp)} = (bruto − JHT − JP) × 12 − PTKP ${formatRupiah(prog.ptkp)}; pajak tahunan ${formatRupiah(prog.tahunan)} / 12` }
-    : { ...terRaw, label: `PPh 21 TER Kategori ${terRaw.kategori}`, sub: `${terRaw.tarif}% × bruto ${formatRupiah(bruto)}` };
+  const ter = {
+    ...terRaw,
+    label: `PPh 21 TER 2024 Kategori ${terRaw.kategori}`,
+    sub: `${terRaw.tarif}% × bruto ${formatRupiah(bruto)}`,
+  };
   const potonganLain = num(f.potonganLain);
   const totalPotongan = bpjs.kesehatan + bpjs.tenagaKerja + bpjs.pensiun + potonganLain + ter.pajak;
   const takeHome = pendapatanTunai - totalPotongan;
@@ -347,14 +347,9 @@ function Index() {
                 <Field label="C. BPJS JP / Pensiun (1%)"><RupiahInput value={form.bpjsJp} onChange={set("bpjsJp")} placeholder={Math.round(autoBpjs.pensiun).toLocaleString("id-ID")} /></Field>
                 <Field label="D. Potongan Lainnya"><RupiahInput value={form.potonganLain} onChange={set("potonganLain")} /></Field>
                 <div className="sm:col-span-2 space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">E. PPh 21 (otomatis)</Label>
-                  <div className="flex gap-2">
-                    {([["TER", "TER 2024"], ["PROG", "Progresif Ps. 17"]] as const).map(([v, l]) => (
-                      <Capsule key={v} label={l} active={(form.skemaPajak || "TER") === v} onClick={() => set("skemaPajak")(v)} />
-                    ))}
-                  </div>
+                  <Label className="text-xs font-medium text-muted-foreground">E. PPh 21 TER 2024 (otomatis)</Label>
                   <div className="flex items-center justify-between rounded-md border bg-muted/40 p-3 text-sm">
-                    <Badge variant="secondary">{form.status} • {form.skemaPajak === "PROG" ? "Progresif" : `Kategori ${preview.ter.kategori} • ${preview.ter.tarif}%`}</Badge>
+                    <Badge variant="secondary">{form.status} • Kategori {preview.ter.kategori} • {preview.ter.tarif}%</Badge>
                     <span className="font-semibold tabular-nums">{formatRupiah(preview.ter.pajak)}</span>
                   </div>
                   <p className="text-[11px] italic text-muted-foreground">{preview.ter.sub}</p>
