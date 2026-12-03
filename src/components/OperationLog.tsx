@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +21,12 @@ export type LogEntry = {
   catatan?: string;
 };
 
+export type OperationLogEditRequest = {
+  token: number;
+  date: string;
+  logId: number | null;
+};
+
 export function monthKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
@@ -40,13 +46,15 @@ function todayStr() {
 }
 
 export function OperationLog({
-  logs, setLogs, kru, defaultUnit, operator,
+  logs, setLogs, kru, defaultUnit, operator, editRequest, onEditRequestHandled,
 }: {
   logs: LogEntry[];
   setLogs: (l: LogEntry[]) => void;
   kru: number;
   defaultUnit: string;
   operator: OperatorIdentity;
+  editRequest: OperationLogEditRequest | null;
+  onEditRequestHandled: () => void;
 }) {
   const [editId, setEditId] = useState<number | null>(null);
   const [date, setDate] = useState(todayStr());
@@ -66,7 +74,7 @@ export function OperationLog({
   const sum = useMemo(() => summarize(logs, key), [logs, key]);
   const pct = Math.min(100, (sum.hm / TARGET_HM) * 100);
 
-  const clear = () => { setEditId(null); setHmAwal(""); setHmAkhir(""); setOt(""); setCatatan(""); setDate(todayStr()); };
+  const clear = useCallback(() => { setEditId(null); setHmAwal(""); setHmAkhir(""); setOt(""); setCatatan(""); setDate(todayStr()); }, []);
 
   const save = () => {
     if (!date || !hmAkhir) return;
@@ -76,11 +84,25 @@ export function OperationLog({
     clear();
   };
 
-  const edit = (l: LogEntry) => {
+  const edit = useCallback((l: LogEntry) => {
     setEditId(l.id); setDate(l.date); setUnit(l.unit);
     setHmAwal(String(l.hmAwal)); setHmAkhir(String(l.hmAkhir)); setOt(l.ot ? String(l.ot) : ""); setCatatan(l.catatan || "");
     window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!editRequest) return;
+    const existing = editRequest.logId === null ? undefined : logs.find((log) => log.id === editRequest.logId);
+    if (existing) {
+      edit(existing);
+    } else {
+      clear();
+      setDate(editRequest.date);
+      setUnit(defaultUnit);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    onEditRequestHandled();
+  }, [editRequest, logs, defaultUnit, clear, edit, onEditRequestHandled]);
 
   return (
     <div className="space-y-6">

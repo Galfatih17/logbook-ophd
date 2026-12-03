@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,6 +10,15 @@ import {
 } from "@/components/ui/select";
 import type { LogEntry } from "@/components/OperationLog";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Plus, Trash2, Palmtree } from "lucide-react";
 import { CalendarDays, ChevronLeft, ChevronRight, Sun, Moon } from "lucide-react";
 
@@ -53,6 +62,41 @@ type NationalHoliday = {
   note: string;
 };
 
+type CalendarNote = { id: number; date: string; text: string };
+type CalendarReminder = { id: number; date: string; text: string; time: string };
+type DateActionView = "menu" | "note" | "reminder" | "leaveEnd" | "chooseLog";
+
+function isCalendarNote(value: unknown): value is CalendarNote {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<CalendarNote>;
+  return typeof item.id === "number" && typeof item.date === "string"
+    && typeof item.text === "string";
+}
+
+function isCalendarReminder(value: unknown): value is CalendarReminder {
+  if (!value || typeof value !== "object") return false;
+  const item = value as Partial<CalendarReminder>;
+  return typeof item.id === "number" && typeof item.date === "string"
+    && typeof item.text === "string" && typeof item.time === "string";
+}
+
+function readCalendarStorage<T>(key: string, isItem: (value: unknown) => value is T): T[] {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(key) || "[]");
+    return Array.isArray(parsed) ? parsed.filter(isItem) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCalendarStorage<T>(key: string, value: T[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Tetap gunakan data selama sesi ini jika penyimpanan lokal tidak tersedia.
+  }
+}
+
 function isNationalHoliday(value: unknown): value is NationalHoliday {
   if (!value || typeof value !== "object") return false;
   const item = value as Partial<NationalHoliday>;
@@ -77,10 +121,20 @@ export function countCuti(kru: number, cuti: Cuti[], y: number, m: number) {
   return k;
 }
 
-export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: number; setKru: (k: number) => void; cuti: Cuti[]; setCuti: (c: Cuti[]) => void; logs: LogEntry[] }) {
+export function RosterCalendar({ kru, setKru, cuti, setCuti, logs, onEditOperation }: { kru: number; setKru: (k: number) => void; cuti: Cuti[]; setCuti: (c: Cuti[]) => void; logs: LogEntry[]; onEditOperation: (date: string, logId: number | null) => void }) {
   const [sel, setSel] = useState("");
   const [cDays, setCDays] = useState("");
   const [cAlasan, setCAlasan] = useState("");
+  const [calendarNotes, setCalendarNotes] = useState<CalendarNote[]>([]);
+  const [calendarReminders, setCalendarReminders] = useState<CalendarReminder[]>([]);
+  const [pendingCutiStart, setPendingCutiStart] = useState<string | null>(null);
+  const [actionDate, setActionDate] = useState<string | null>(null);
+  const [actionView, setActionView] = useState<DateActionView>("menu");
+  const [actionText, setActionText] = useState("");
+  const [actionTime, setActionTime] = useState("");
+  const [actionError, setActionError] = useState("");
+  const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggered = useRef(false);
   const addCuti = () => {
     if (!sel) return;
     const n = Math.max(1, parseInt(cDays) || 1);
@@ -94,6 +148,21 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
   const [ym, setYm] = useState({ y: 2026, m: 9 });
   const [nationalHolidays, setNationalHolidays] = useState<NationalHoliday[]>([]);
   const [holidaySync, setHolidaySync] = useState<"syncing" | "cached" | "synced" | "offline" | "error">("syncing");
+
+  useEffect(() => {
+    setCalendarNotes(readCalendarStorage("calendar-notes", isCalendarNote));
+    setCalendarReminders(readCalendarStorage("calendar-reminders", isCalendarReminder));
+    try {
+      const savedStart = localStorage.getItem("calendar-pending-cuti-start");
+      if (savedStart && /^\d{4}-\d{2}-\d{2}$/.test(savedStart)) setPendingCutiStart(savedStart);
+    } catch {
+      // Penyimpanan lokal mungkin tidak tersedia di mode privat tertentu.
+    }
+  }, []);
+
+  useEffect(() => () => {
+    if (pressTimer.current !== null) clearTimeout(pressTimer.current);
+  }, []);
 
   useEffect(() => {
     const t = new Date();
@@ -187,6 +256,112 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
       return { y: dt.getFullYear(), m: dt.getMonth() };
     });
 
+  const cancelLongPress = () => {
+    if (pressTimer.current !== null) {
+      clearTimeout(pressTimer.current);
+      pressTimer.current = null;
+    }
+  };
+  const openDateActions = (date: string) => {
+    setSel(date);
+    setActionDate(date);
+    setActionView("menu");
+    setActionText("");
+    setActionTime("");
+    setActionError("");
+  };
+  const closeDateActions = () => {
+    cancelLongPress();
+    setActionDate(null);
+    setActionView("menu");
+    setActionText("");
+    setActionTime("");
+    setActionError("");
+  };
+  const startLongPress = (date: string) => {
+    cancelLongPress();
+    longPressTriggered.current = false;
+    pressTimer.current = setTimeout(() => {
+      pressTimer.current = null;
+      longPressTriggered.current = true;
+      openDateActions(date);
+    }, 550);
+  };
+  const selectDate = (date: string) => {
+    if (longPressTriggered.current) {
+      longPressTriggered.current = false;
+      return;
+    }
+    setSel(date);
+  };
+  const saveNote = () => {
+    const text = actionText.trim();
+    if (!actionDate || !text) {
+      setActionError("Isi catatan terlebih dahulu.");
+      return;
+    }
+    const next = [...calendarNotes, { id: Date.now(), date: actionDate, text }];
+    setCalendarNotes(next);
+    saveCalendarStorage("calendar-notes", next);
+    closeDateActions();
+  };
+  const saveReminder = () => {
+    const text = actionText.trim();
+    if (!actionDate || !text) {
+      setActionError("Isi keterangan pengingat terlebih dahulu.");
+      return;
+    }
+    const next = [...calendarReminders, { id: Date.now(), date: actionDate, text, time: actionTime }];
+    setCalendarReminders(next);
+    saveCalendarStorage("calendar-reminders", next);
+    closeDateActions();
+  };
+  const beginCuti = () => {
+    if (!actionDate) return;
+    setPendingCutiStart(actionDate);
+    try {
+      localStorage.setItem("calendar-pending-cuti-start", actionDate);
+    } catch {
+      // Tetap simpan pilihan awal selama kalender terbuka.
+    }
+    closeDateActions();
+  };
+  const cancelCutiStart = () => {
+    setPendingCutiStart(null);
+    try {
+      localStorage.removeItem("calendar-pending-cuti-start");
+    } catch {
+      // Tidak ada tindakan tambahan jika penyimpanan lokal tidak tersedia.
+    }
+  };
+  const saveCutiRange = () => {
+    if (!actionDate || !pendingCutiStart) return;
+    if (pendingCutiStart > actionDate) {
+      setActionError("Tanggal akhir cuti harus sama atau setelah tanggal awal.");
+      return;
+    }
+    const overlapping = cuti.some((item) => pendingCutiStart <= item.end && actionDate >= item.start);
+    if (overlapping) {
+      setActionError("Rentang tanggal ini bertumpuk dengan cuti yang sudah tersimpan.");
+      return;
+    }
+    const next = [...cuti, {
+      id: Date.now(),
+      start: pendingCutiStart,
+      end: actionDate,
+      alasan: actionText.trim() || "Cuti",
+    }].sort((a, b) => a.start.localeCompare(b.start));
+    setCuti(next);
+    cancelCutiStart();
+    closeDateActions();
+  };
+  const logsOnActionDate = actionDate ? logs.filter((log) => log.date === actionDate) : [];
+  const openOperationEditor = (logId: number | null) => {
+    if (!actionDate) return;
+    onEditOperation(actionDate, logId);
+    closeDateActions();
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -228,6 +403,13 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
           <span>{holidaySync === "syncing" ? "Menyinkronkan kalender…" : holidaySync === "cached" ? "Memuat ulang data tersimpan…" : holidaySync === "synced" ? "Kalender nasional diperbarui" : holidaySync === "offline" ? "Menggunakan data tersimpan (offline)" : "Kalender nasional belum dapat dimuat"}</span>
         </div>
 
+        {pendingCutiStart && (
+          <div className="flex items-center justify-between gap-2 rounded-md border border-emerald-600/40 bg-emerald-600/10 p-2 text-xs" role="status">
+            <span>Awal cuti dipilih: <b>{new Date(`${pendingCutiStart}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</b>. Tekan dan tahan tanggal akhir.</span>
+            <Button type="button" variant="ghost" size="sm" onClick={cancelCutiStart}>Batal</Button>
+          </div>
+        )}
+
         <div className="grid grid-cols-7 gap-1 text-center text-xs">
           {DAYS.map((d) => <div key={d} className="font-medium text-muted-foreground">{d}</div>)}
           {Array.from({ length: firstDow }).map((_, i) => <div key={`e${i}`} />)}
@@ -237,13 +419,27 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
             const key = ds(ym.y, ym.m, d);
             const hasLog = logs.some((l) => l.date === key);
             const hasHoliday = holidaysByDate.has(key);
+            const hasAnnotation = calendarNotes.some((note) => note.date === key) || calendarReminders.some((reminder) => reminder.date === key);
             const cls = c ? "bg-emerald-600 text-white" : s === "OFF" ? "bg-primary text-primary-foreground" : s === "M" ? "bg-secondary text-secondary-foreground" : "bg-card";
             return (
-              <button type="button" key={d} onClick={() => setSel(key)} className={`relative flex flex-col items-center rounded-md border py-1 ${cls} ${sel === key ? "ring-2 ring-foreground" : isToday ? "ring-2 ring-primary" : ""}`}>
+              <button
+                type="button"
+                key={d}
+                onPointerDown={(event) => { if (event.button === 0) startLongPress(key); }}
+                onPointerUp={cancelLongPress}
+                onPointerLeave={cancelLongPress}
+                onPointerCancel={cancelLongPress}
+                onContextMenu={(event) => { event.preventDefault(); cancelLongPress(); openDateActions(key); }}
+                onClick={() => selectDate(key)}
+                aria-label={`${key}${hasHoliday ? ", libur nasional atau cuti bersama" : ""}${hasLog ? ", ada logbook Operation" : ""}${hasAnnotation ? ", ada catatan atau pengingat" : ""}`}
+                style={{ touchAction: "manipulation", userSelect: "none", WebkitTouchCallout: "none" }}
+                className={`relative flex flex-col select-none items-center rounded-md border py-1 ${cls} ${sel === key ? "ring-2 ring-foreground" : isToday ? "ring-2 ring-primary" : ""}`}
+              >
                 <span className="font-semibold">{d}</span>
                 {c ? <span className="text-[9px] font-bold">CUTI</span> : s === "S" ? <Sun className="h-3 w-3" /> : s === "M" ? <Moon className="h-3 w-3" /> : <span className="text-[9px] font-bold">OFF</span>}
                 {hasHoliday && <span className="absolute left-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-amber-500 ring-1 ring-background" />}
                 {hasLog && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-primary" />}
+                {hasAnnotation && <span className="absolute bottom-0.5 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-violet-500 ring-1 ring-background" />}
               </button>
             );
           })}
@@ -259,6 +455,8 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
           const c = isCuti(cuti, sy, sm - 1, sd);
           const dayLogs = logs.filter((l) => l.date === sel);
           const dayHolidays = holidaysByDate.get(sel) ?? [];
+          const dayNotes = calendarNotes.filter((note) => note.date === sel);
+          const dayReminders = calendarReminders.filter((reminder) => reminder.date === sel);
           return (
             <div className="space-y-2 rounded-md border p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
@@ -298,6 +496,26 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
                   })}
                 </div>
               ) : <div className="text-xs text-muted-foreground">Belum ada catatan HM di tanggal ini.</div>}
+              {dayNotes.map((note) => (
+                <div key={note.id} className="flex items-start justify-between gap-2 rounded-md border border-violet-500/30 bg-violet-500/5 p-2 text-xs">
+                  <div className="min-w-0"><div className="font-semibold">Catatan kalender</div><div className="break-words text-muted-foreground">{note.text}</div></div>
+                  <Button type="button" size="icon" variant="ghost" aria-label="Hapus catatan kalender" onClick={() => {
+                    const next = calendarNotes.filter((item) => item.id !== note.id);
+                    setCalendarNotes(next);
+                    saveCalendarStorage("calendar-notes", next);
+                  }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                </div>
+              ))}
+              {dayReminders.map((reminder) => (
+                <div key={reminder.id} className="flex items-start justify-between gap-2 rounded-md border border-sky-500/30 bg-sky-500/5 p-2 text-xs">
+                  <div className="min-w-0"><div className="font-semibold">Pengingat{reminder.time ? ` • ${reminder.time}` : ""}</div><div className="break-words text-muted-foreground">{reminder.text}</div></div>
+                  <Button type="button" size="icon" variant="ghost" aria-label="Hapus pengingat" onClick={() => {
+                    const next = calendarReminders.filter((item) => item.id !== reminder.id);
+                    setCalendarReminders(next);
+                    saveCalendarStorage("calendar-reminders", next);
+                  }}><Trash2 className="h-3.5 w-3.5" /></Button>
+                </div>
+              ))}
               {c ? (
                 <div className="flex items-center justify-between rounded-md border border-emerald-600/40 bg-emerald-600/10 p-2">
                   <div><div className="font-medium">CUTI: {c.alasan}</div><div className="text-xs text-muted-foreground">{c.start}{c.end !== c.start ? ` s/d ${c.end}` : ""}</div></div>
@@ -317,6 +535,67 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs }: { kru: numb
             </div>
           );
         })()}
+
+        <Dialog open={Boolean(actionDate)} onOpenChange={(open) => { if (!open) closeDateActions(); }}>
+          <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-sm">
+            <DialogHeader>
+              <DialogTitle>{actionView === "note" ? "Tambah catatan" : actionView === "reminder" ? "Tambah pengingat" : actionView === "leaveEnd" ? "Akhir cuti" : actionView === "chooseLog" ? "Pilih logbook Operation" : "Pilihan tanggal"}</DialogTitle>
+              <DialogDescription>
+                {actionDate && <>Tanggal {new Date(`${actionDate}T00:00:00`).toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}.</>}
+                {actionView === "reminder" && " Pengingat disimpan di kalender pada perangkat ini."}
+              </DialogDescription>
+            </DialogHeader>
+
+            {actionDate && actionView === "menu" && (
+              <div className="grid gap-2">
+                <Button type="button" variant="outline" className="justify-start" onClick={() => { setActionView("note"); setActionError(""); }}>Tambah catatan</Button>
+                <Button type="button" variant="outline" className="justify-start" onClick={() => {
+                  if (logsOnActionDate.length > 1) setActionView("chooseLog");
+                  else openOperationEditor(logsOnActionDate[0]?.id ?? null);
+                }}>Edit logbook Operation</Button>
+                <Button type="button" variant="outline" className="justify-start" onClick={() => { setActionView("reminder"); setActionError(""); }}>Tambah pengingat</Button>
+                <Button type="button" variant="outline" className="justify-start" onClick={beginCuti}>Awal cuti</Button>
+                <Button type="button" variant="outline" className="justify-start" disabled={!pendingCutiStart} onClick={() => { setActionText(""); setActionError(""); setActionView("leaveEnd"); }}>Akhir cuti</Button>
+                {pendingCutiStart && <p className="text-xs text-muted-foreground">Awal cuti: {new Date(`${pendingCutiStart}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</p>}
+              </div>
+            )}
+
+            {actionDate && actionView === "chooseLog" && (
+              <div className="grid gap-2">
+                {logsOnActionDate.map((log) => (
+                  <Button key={log.id} type="button" variant="outline" className="h-auto justify-start whitespace-normal py-2 text-left" onClick={() => openOperationEditor(log.id)}>
+                    {log.unit ? `Unit ${log.unit} • ` : ""}HM {log.hmAwal}–{log.hmAkhir} • OT {log.ot.toFixed(1)} jam
+                  </Button>
+                ))}
+                <Button type="button" variant="ghost" onClick={() => setActionView("menu")}>Kembali</Button>
+              </div>
+            )}
+
+            {(actionView === "note" || actionView === "reminder") && (
+              <div className="space-y-3">
+                <Textarea autoFocus value={actionText} onChange={(event) => setActionText(event.target.value)} placeholder={actionView === "note" ? "Tulis catatan untuk tanggal ini" : "Apa yang perlu diingat?"} aria-label={actionView === "note" ? "Catatan kalender" : "Keterangan pengingat"} />
+                {actionView === "reminder" && <Input type="time" value={actionTime} onChange={(event) => setActionTime(event.target.value)} aria-label="Waktu pengingat (opsional)" />}
+                {actionError && <p className="text-xs text-destructive" role="alert">{actionError}</p>}
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setActionView("menu")}>Kembali</Button>
+                  <Button type="button" onClick={actionView === "note" ? saveNote : saveReminder}>Simpan</Button>
+                </DialogFooter>
+              </div>
+            )}
+
+            {actionView === "leaveEnd" && (
+              <div className="space-y-3">
+                <p className="text-sm">Rentang: {pendingCutiStart && new Date(`${pendingCutiStart}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })} sampai {actionDate && new Date(`${actionDate}T00:00:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}</p>
+                <Input autoFocus value={actionText} onChange={(event) => setActionText(event.target.value)} placeholder="Keterangan cuti (opsional)" aria-label="Keterangan cuti" />
+                {actionError && <p className="text-xs text-destructive" role="alert">{actionError}</p>}
+                <DialogFooter>
+                  <Button type="button" variant="outline" onClick={() => setActionView("menu")}>Kembali</Button>
+                  <Button type="button" onClick={saveCutiRange}>Simpan rentang cuti</Button>
+                </DialogFooter>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </CardContent>
     </Card>
   );

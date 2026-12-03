@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +14,7 @@ import {
   Trash2, SunMedium, MoonStar, ClipboardList, CalendarDays, Wallet, UserRound, RefreshCw,
 } from "lucide-react";
 import { RosterCalendar, countKerja, countCuti, type Cuti } from "@/components/RosterCalendar";
-import { OperationLog, monthKey, summarize, type LogEntry } from "@/components/OperationLog";
+import { OperationLog, monthKey, summarize, type LogEntry, type OperationLogEditRequest } from "@/components/OperationLog";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import {
@@ -102,6 +102,7 @@ function Index() {
   const [tab, setTab] = useState<Tab>("op");
   const [form, setForm] = useState<Form>(EMPTY);
   const [logs, setLogsState] = useState<LogEntry[]>([]);
+  const [operationEditRequest, setOperationEditRequest] = useState<OperationLogEditRequest | null>(null);
   const [cuti, setCutiState] = useState<Cuti[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
@@ -110,6 +111,11 @@ function Index() {
   const [now, setNow] = useState<Date | null>(null);
 
   const set = (k: Key) => (v: string) => setForm((p) => ({ ...p, [k]: v }));
+  const openOperationEditor = useCallback((date: string, logId: number | null) => {
+    setOperationEditRequest({ token: Date.now(), date, logId });
+    setTab("op");
+  }, []);
+  const clearOperationEditRequest = useCallback(() => setOperationEditRequest(null), []);
 
   useEffect(() => {
     try {
@@ -254,9 +260,9 @@ function Index() {
       </header>
 
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-        {tab === "op" && <OperationLog logs={logs} setLogs={setLogs} kru={kru} defaultUnit={form.unit} operator={{ nama: form.nama, nik: form.nik, site: form.site, kru }} />}
+        {tab === "op" && <OperationLog logs={logs} setLogs={setLogs} kru={kru} defaultUnit={form.unit} operator={{ nama: form.nama, nik: form.nik, site: form.site, kru }} editRequest={operationEditRequest} onEditRequestHandled={clearOperationEditRequest} />}
 
-        {tab === "kal" && <RosterCalendar kru={kru} setKru={(k) => set("kru")(String(k))} cuti={cuti} setCuti={setCuti} logs={logs} />}
+        {tab === "kal" && <RosterCalendar kru={kru} setKru={(k) => set("kru")(String(k))} cuti={cuti} setCuti={setCuti} logs={logs} onEditOperation={openOperationEditor} />}
 
         {tab === "profil" && (
           <Card>
