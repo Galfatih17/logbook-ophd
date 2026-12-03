@@ -162,3 +162,8 @@
 }
 .logbook-table th:last-child, .logbook-table td:last-child { border-right: 0; }
 .logbook-table tbody tr:last-child td { border-bottom: 0; }
+
+/* Hide the Lovable badge injected by the hosting server. */
+#lovable-badge {
+  display: none !important;
+}
