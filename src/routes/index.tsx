@@ -248,7 +248,7 @@ function Index() {
             <HardHat className="h-5 w-5" />
           </div>
           <div className="flex-1">
-            <h1 className="text-lg font-bold leading-tight text-foreground">Estimasi Gaji Operator HD</h1>
+            <h1 className="text-lg font-bold leading-tight text-foreground">Logbook Operator HD</h1>
             <p className="text-xs text-muted-foreground">
               {form.nama ? `${form.nama} • ` : ""}Kru {kru}
             </p>
