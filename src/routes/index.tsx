@@ -29,9 +29,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Logbook op hd" },
-      { name: "description", content: "Logbook HM harian, kalender roster kru, dan estimasi gaji operator HD dengan PPh 21 TER otomatis." },
+      { name: "description", content: "Logbook op hd untuk mencatat HM dan overtime harian, melihat roster kru, serta menghitung estimasi gaji operator HD." },
       { property: "og:title", content: "Logbook op hd" },
-      { property: "og:description", content: "Logbook HM, roster kru, dan estimasi gaji dengan PPh 21 TER otomatis." },
+      { property: "og:description", content: "Logbook op hd untuk mencatat HM dan overtime harian, melihat roster kru, serta menghitung estimasi gaji operator HD." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "Logbook op hd" },
