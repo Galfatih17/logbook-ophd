@@ -230,9 +230,7 @@ function Index() {
                 <Field label="Insentif Safety"><RupiahInput value={form.insentifSafety} onChange={set("insentifSafety")} /></Field>
                 <Field label="Insentif Kinerja"><RupiahInput value={form.insentifKinerja} onChange={set("insentifKinerja")} /></Field>
                 <Field label="Insentif Best Operator / Pengawas"><RupiahInput value={form.insentifBestOperator} onChange={set("insentifBestOperator")} /></Field>
-                <Field label="Insentif Pengawas (12 jam)"><RupiahInput value={form.insentifPengawas12Jam} onChange={set("insentifPengawas12Jam")} /></Field>
                 <Field label="Insentif Loading Lumpur"><RupiahInput value={form.insentifLoadingLumpur} onChange={set("insentifLoadingLumpur")} /></Field>
-                <Field label="Insentif OGS"><RupiahInput value={form.insentifOGS} onChange={set("insentifOGS")} /></Field>
                 <Field label="Adjustment"><RupiahInput value={form.adjustment} onChange={set("adjustment")} /></Field>
               </CardContent>
             </Card>

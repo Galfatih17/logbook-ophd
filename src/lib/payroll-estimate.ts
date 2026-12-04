@@ -29,9 +29,7 @@ export const MONTHLY_KEYS = [
   "insentifSafety",
   "insentifKinerja",
   "insentifBestOperator",
-  "insentifPengawas12Jam",
   "insentifLoadingLumpur",
-  "insentifOGS",
   "adjustment",
   "premiInhealth",
   "klaimInhealth",
@@ -140,9 +138,7 @@ export function buildPayrollResult(form: PayrollForm) {
     { label: "Insentif Safety", value: value("insentifSafety") },
     { label: "Insentif Kinerja", value: value("insentifKinerja") },
     { label: "Insentif Best Operator / Pengawas", value: value("insentifBestOperator") },
-    { label: "Insentif Pengawas (12 jam)", value: value("insentifPengawas12Jam") },
     { label: "Insentif Loading Lumpur", value: value("insentifLoadingLumpur") },
-    { label: "Insentif OGS", value: value("insentifOGS") },
     { label: "Adjustment", value: value("adjustment") },
   ];
   const income1 = sumLines(income1Lines);
