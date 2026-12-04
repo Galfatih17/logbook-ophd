@@ -15,10 +15,9 @@ import {
 } from "lucide-react";
 import { RosterCalendar, countKerja, countCuti, type Cuti } from "@/components/RosterCalendar";
 import { OperationLog, monthKey, summarize, type LogEntry, type OperationLogEditRequest } from "@/components/OperationLog";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 import { formatRupiah } from "@/lib/salary";
 import { kategoriTER, PTKP_STATUSES } from "@/lib/tax-rates";
+import { downloadPayrollEstimatePdf } from "@/lib/payroll-pdf";
 import {
   buildPayrollResult, EMPTY_FORM as EMPTY, MONTHLY_KEYS, migratePayrollForm,
   parsePayrollNumber, type PayrollForm, type PayrollKey,
@@ -126,67 +125,7 @@ function Index() {
 
   const handleExportPDF = () => {
     if (!result) return;
-    const r = result;
-    const doc = new jsPDF();
-    const today = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
-    doc.setFontSize(16);
-    doc.text("ESTIMASI GAJI OPERATOR HD", 105, 18, { align: "center" });
-    doc.setFontSize(10);
-    doc.text(`${r.form.site ? r.form.site + " • " : ""}Tanggal: ${today}`, 105, 25, { align: "center" });
-    doc.setFontSize(11);
-    doc.text(`Nama   : ${r.form.nama || "-"}`, 14, 36);
-    doc.text(`NIK    : ${r.form.nik || "-"}`, 14, 42);
-    doc.text(`Status : ${r.form.status} • Kru ${r.form.kru}${r.form.unit ? " • " + r.form.unit : ""}`, 14, 48);
-
-    const f = formatRupiah;
-    autoTable(doc, {
-      startY: 54,
-      head: [["PENDAPATAN", "Jumlah"]],
-      body: [
-        ...r.income1Lines.map((line) => [line.label, f(line.value)]),
-        [{ content: "Subtotal Pendapatan 1", styles: { fontStyle: "bold" } }, { content: f(r.income1), styles: { fontStyle: "bold" } }],
-        ...r.income2Lines.map((line) => [line.label, f(line.value)]),
-        [{ content: "Subtotal Pendapatan 2 (Natura)", styles: { fontStyle: "bold" } }, { content: f(r.income2), styles: { fontStyle: "bold" } }],
-        ...r.income3Lines.map((line) => [line.label, f(line.value)]),
-        [{ content: "Subtotal Pendapatan 3", styles: { fontStyle: "bold" } }, { content: f(r.income3), styles: { fontStyle: "bold" } }],
-        [{ content: "Penghasilan Bruto (Objek PPh 21)", styles: { fontStyle: "bold" } }, { content: f(r.bruto), styles: { fontStyle: "bold" } }],
-      ],
-      theme: "striped",
-      headStyles: { fillColor: [180, 90, 30] },
-    });
-    autoTable(doc, {
-      head: [["POTONGAN", "Jumlah"]],
-      body: [
-        [{ content: `PPh 21 TER ${r.ter.kategori} (${r.ter.tarif}%) — acuan total pajak bruto`, styles: { fontStyle: "bold" } }, f(r.pph21TerTotal)],
-        ["PPh 21 dipotong dari upah (setelah pajak komponen terpisah)", f(r.pph21PotonganUtama)],
-        ...r.income2Offsets.map((line) => [line.label, f(line.value)]),
-        ...r.income3TaxLines.map((line) => [line.label, f(line.value)]),
-        ["Iuran BPJS Kesehatan dari Karyawan", f(r.bpjsEmployee.kesehatan)],
-        ["Iuran BPJS TK / JHT dari Karyawan", f(r.bpjsEmployee.jht)],
-        ["Iuran BPJS JP dari Karyawan", f(r.bpjsEmployee.jp)],
-        ...r.otherDeductions.map((line) => [line.label, f(line.value)]),
-        [{ content: "Total Potongan", styles: { fontStyle: "bold" } }, { content: f(r.totalPotongan), styles: { fontStyle: "bold" } }],
-      ],
-      theme: "striped",
-      headStyles: { fillColor: [120, 30, 30] },
-    });
-    autoTable(doc, {
-      head: [["PENGGANTIAN BIAYA", "Jumlah"]],
-      body: [
-        ...r.reimbursements.map((line) => [line.label, f(line.value)]),
-        [{ content: "Total Penggantian Biaya", styles: { fontStyle: "bold" } }, { content: f(r.reimbursementsTotal), styles: { fontStyle: "bold" } }],
-      ],
-      theme: "striped",
-      headStyles: { fillColor: [40, 100, 80] },
-    });
-    autoTable(doc, {
-      body: [[
-        { content: "TAKE HOME PAY", styles: { fontStyle: "bold", fontSize: 13 } },
-        { content: f(r.takeHome), styles: { fontStyle: "bold", fontSize: 13, halign: "right" } },
-      ]],
-      theme: "grid",
-    });
-    doc.save(`Estimasi-Gaji-Operator-HD-${(r.form.nama || "operator").replace(/\s+/g, "_")}.pdf`);
+    downloadPayrollEstimatePdf(result);
   };
 
   const tabs: { id: Tab; label: string; icon: typeof HardHat }[] = [
