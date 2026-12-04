@@ -86,7 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "theme-color", content: "#b45a1e" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
-      { name: "apple-mobile-web-app-title", content: "Gaji Operator HD" },
+      { name: "apple-mobile-web-app-title", content: "Logbook Op HD" },
       { name: "twitter:title", content: "Estimasi Gaji Operator HD" },
       { name: "twitter:description", content: "Estimasi gaji operator HD PT SIMS" },
       { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/790a4c42-8880-4365-a408-3ac0a72947a9/id-preview-ac83c832--7b29079b-23ab-491a-897b-2d2c8fab402d.lovable.app-1778329235358.png" },

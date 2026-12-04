@@ -1,6 +1,6 @@
 {
   "appId": "id.estgaji.operatorhd",
-  "appName": "Estimasi Gaji HD",
+  "appName": "Logbook Op HD",
   "webDir": "www",
   "server": {
     "androidScheme": "https"
