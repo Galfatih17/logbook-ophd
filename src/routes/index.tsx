@@ -10,17 +10,19 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import {
-  HardHat, Calculator, FileDown, MessageCircle, RotateCcw, History,
+  HardHat, Calculator, FileDown, RotateCcw, History,
   Trash2, SunMedium, MoonStar, ClipboardList, CalendarDays, Wallet, UserRound, RefreshCw,
 } from "lucide-react";
 import { RosterCalendar, countKerja, countCuti, type Cuti } from "@/components/RosterCalendar";
 import { OperationLog, monthKey, summarize, type LogEntry, type OperationLogEditRequest } from "@/components/OperationLog";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { formatRupiah } from "@/lib/salary";
+import { kategoriTER, PTKP_STATUSES } from "@/lib/tax-rates";
 import {
-  calcBPJS, calcBonusKehadiran, calcInsentifKinerja, calcOvertimeAmount, formatRupiah,
-} from "@/lib/salary";
-import { getTarifTER, kategoriTER, PTKP_STATUSES, type PtkpStatus } from "@/lib/tax-rates";
+  buildPayrollResult, EMPTY_FORM as EMPTY, MONTHLY_KEYS, migratePayrollForm,
+  parsePayrollNumber, type PayrollForm, type PayrollKey,
+} from "@/lib/payroll-estimate";
 
 export const Route = createFileRoute("/")({
   component: Index,
@@ -38,64 +40,13 @@ export const Route = createFileRoute("/")({
 });
 
 type Tab = "op" | "kal" | "gaji" | "profil";
-type Result = ReturnType<typeof buildResult>;
+type Result = ReturnType<typeof buildPayrollResult>;
 type HistoryItem = { at: number; bulan: string; gross: number; takeHome: number };
+type Form = PayrollForm;
+type Key = PayrollKey;
 
 function num(v: string): number {
-  const n = parseFloat(String(v).replace(/,/g, "."));
-  return isFinite(n) ? n : 0;
-}
-
-const PROFILE_KEYS = ["nama", "nik", "site", "kru", "unit", "gajiPokok", "uangHadir", "status"] as const;
-const MONTHLY_KEYS = [
-  "jamOT", "hmOperasi", "izin", "sakit", "mangkir", "hariKerja", "bonusSafety", "rewardBestOperator",
-  "pendapatanLain", "tunjKesehatan", "subsidiPajak", "bpjsKes", "bpjsTk", "bpjsJp", "potonganLain",
-] as const;
-type Key = (typeof PROFILE_KEYS)[number] | (typeof MONTHLY_KEYS)[number];
-type Form = Record<Key, string>;
-
-const EMPTY: Form = Object.fromEntries(
-  [...PROFILE_KEYS, ...MONTHLY_KEYS].map((k) => [k, k === "status" ? "TK/0" : k === "kru" ? "24" : ""]),
-) as Form;
-
-function buildResult(f: Form) {
-  const gajiPokok = num(f.gajiPokok);
-  const jamOT = num(f.jamOT);
-  const hm = num(f.hmOperasi);
-  const totalAbsensi = num(f.izin) + num(f.sakit) + num(f.mangkir);
-  const overtime = calcOvertimeAmount(gajiPokok, jamOT);
-  const insentif = calcInsentifKinerja(hm, totalAbsensi);
-  const bonusKehadiran = calcBonusKehadiran(totalAbsensi);
-  const tunjanganKehadiran = num(f.hariKerja) * num(f.uangHadir);
-  const subsidiPajak = num(f.subsidiPajak);
-  const tunjKesehatan = num(f.tunjKesehatan);
-
-  const pendapatanTunai =
-    gajiPokok + overtime + insentif.total + bonusKehadiran + tunjanganKehadiran +
-    num(f.bonusSafety) + num(f.rewardBestOperator) + num(f.pendapatanLain) + subsidiPajak;
-  const bruto = pendapatanTunai + tunjKesehatan;
-
-  const auto = calcBPJS(gajiPokok);
-  const bpjs = {
-    kesehatan: f.bpjsKes ? num(f.bpjsKes) : auto.kesehatan,
-    tenagaKerja: f.bpjsTk ? num(f.bpjsTk) : auto.tenagaKerja,
-    pensiun: f.bpjsJp ? num(f.bpjsJp) : auto.pensiun,
-  };
-  const status = f.status as PtkpStatus;
-  const terRaw = getTarifTER(status, bruto);
-  const ter = {
-    ...terRaw,
-    label: `PPh 21 TER 2024 Kategori ${terRaw.kategori}`,
-    sub: `${terRaw.tarif}% × bruto ${formatRupiah(bruto)}`,
-  };
-  const potonganLain = num(f.potonganLain);
-  const totalPotongan = bpjs.kesehatan + bpjs.tenagaKerja + bpjs.pensiun + potonganLain + ter.pajak;
-  const takeHome = pendapatanTunai - totalPotongan;
-
-  return {
-    f, gajiPokok, jamOT, hm, totalAbsensi, overtime, insentif, bonusKehadiran, tunjanganKehadiran,
-    subsidiPajak, tunjKesehatan, pendapatanTunai, bruto, bpjs, ter, potonganLain, totalPotongan, takeHome,
-  };
+  return parsePayrollNumber(v);
 }
 
 function Index() {
@@ -119,16 +70,12 @@ function Index() {
 
   useEffect(() => {
     try {
-      const p = JSON.parse(localStorage.getItem("gaji-profil") || "{}");
+      const saved = JSON.parse(localStorage.getItem("gaji-profil") || "{}");
+      const p = saved && typeof saved === "object" ? saved as Record<string, unknown> : {};
       const legacyKru = localStorage.getItem("roster-kru");
       if (p.tunjanganUangHadir && !p.uangHadir) p.uangHadir = p.tunjanganUangHadir;
       if (legacyKru && !p.kru) p.kru = legacyKru;
-      setForm((f) => {
-        const n = { ...f };
-        (Object.keys(EMPTY) as Key[]).forEach((k) => { if (p[k] != null) n[k] = String(p[k]); });
-        if (!PTKP_STATUSES.includes(n.status as PtkpStatus)) n.status = "TK/0";
-        return n;
-      });
+      setForm(migratePayrollForm(p));
       setLogsState(JSON.parse(localStorage.getItem("op-log") || "[]"));
       setCutiState(JSON.parse(localStorage.getItem("cuti-list") || "[]"));
       setHistory(JSON.parse(localStorage.getItem("gaji-riwayat") || "[]"));
@@ -156,8 +103,12 @@ function Index() {
   const rosterKerja = now ? countKerja(kru, now.getFullYear(), now.getMonth()) : 0;
   const rosterCuti = now ? countCuti(kru, cuti, now.getFullYear(), now.getMonth()) : 0;
 
-  const preview = useMemo(() => buildResult(form), [form]);
-  const autoBpjs = calcBPJS(num(form.gajiPokok));
+  const preview = useMemo(() => buildPayrollResult(form), [form]);
+  const autoBpjs = {
+    kesehatan: Math.round(num(form.gajiPokok) * 0.01),
+    tenagaKerja: Math.round(num(form.gajiPokok) * 0.02),
+    pensiun: Math.round(num(form.gajiPokok) * 0.01),
+  };
 
   const resetBulanan = () => {
     if (!confirm("Kosongkan data bulanan? Profil tetap aman.")) return;
@@ -166,7 +117,7 @@ function Index() {
   };
 
   const handleHitung = () => {
-    const r = buildResult(form);
+    const r = buildPayrollResult(form);
     setResult(r);
     const bulan = new Date().toLocaleDateString("id-ID", { month: "long", year: "numeric" });
     saveHistory([{ at: Date.now(), bulan, gross: r.bruto, takeHome: r.takeHome }, ...history.filter((h) => h.bulan !== bulan)].slice(0, 24));
@@ -181,29 +132,24 @@ function Index() {
     doc.setFontSize(16);
     doc.text("ESTIMASI GAJI OPERATOR HD", 105, 18, { align: "center" });
     doc.setFontSize(10);
-    doc.text(`${r.f.site ? r.f.site + " • " : ""}Tanggal: ${today}`, 105, 25, { align: "center" });
+    doc.text(`${r.form.site ? r.form.site + " • " : ""}Tanggal: ${today}`, 105, 25, { align: "center" });
     doc.setFontSize(11);
-    doc.text(`Nama   : ${r.f.nama || "-"}`, 14, 36);
-    doc.text(`NIK    : ${r.f.nik || "-"}`, 14, 42);
-    doc.text(`Status : ${r.f.status} • Kru ${r.f.kru}${r.f.unit ? " • " + r.f.unit : ""}`, 14, 48);
+    doc.text(`Nama   : ${r.form.nama || "-"}`, 14, 36);
+    doc.text(`NIK    : ${r.form.nik || "-"}`, 14, 42);
+    doc.text(`Status : ${r.form.status} • Kru ${r.form.kru}${r.form.unit ? " • " + r.form.unit : ""}`, 14, 48);
 
     const f = formatRupiah;
     autoTable(doc, {
       startY: 54,
       head: [["PENDAPATAN", "Jumlah"]],
       body: [
-        ["Gaji Pokok", f(r.gajiPokok)],
-        [`Overtime (${r.jamOT} jam)`, f(r.overtime)],
-        [`Insentif Kinerja (HM ${r.hm} • ${(r.insentif.pencapaian * 100).toFixed(1)}%)`, f(r.insentif.total)],
-        ["Bonus Kehadiran", f(r.bonusKehadiran)],
-        [`Tunjangan Kehadiran (${r.f.hariKerja || 0} hari × ${f(num(r.f.uangHadir))})`, f(r.tunjanganKehadiran)],
-        ["Bonus Safety", f(num(r.f.bonusSafety))],
-        ["Reward Best Operator", f(num(r.f.rewardBestOperator))],
-        ["Pendapatan Lainnya", f(num(r.f.pendapatanLain))],
-        ["Subsidi Pajak Natura (Tunai)", f(r.subsidiPajak)],
-        [{ content: "Total Pendapatan Tunai", styles: { fontStyle: "bold" } }, { content: f(r.pendapatanTunai), styles: { fontStyle: "bold" } }],
-        ["Tunjangan Kesehatan (Non-Tunai)", f(r.tunjKesehatan)],
-        [{ content: "Penghasilan Bruto (Objek Pajak)", styles: { fontStyle: "bold" } }, { content: f(r.bruto), styles: { fontStyle: "bold" } }],
+        ...r.income1Lines.map((line) => [line.label, f(line.value)]),
+        [{ content: "Subtotal Pendapatan 1", styles: { fontStyle: "bold" } }, { content: f(r.income1), styles: { fontStyle: "bold" } }],
+        ...r.income2Lines.map((line) => [line.label, f(line.value)]),
+        [{ content: "Subtotal Pendapatan 2 (Natura)", styles: { fontStyle: "bold" } }, { content: f(r.income2), styles: { fontStyle: "bold" } }],
+        ...r.income3Lines.map((line) => [line.label, f(line.value)]),
+        [{ content: "Subtotal Pendapatan 3", styles: { fontStyle: "bold" } }, { content: f(r.income3), styles: { fontStyle: "bold" } }],
+        [{ content: "Penghasilan Bruto (Objek PPh 21)", styles: { fontStyle: "bold" } }, { content: f(r.bruto), styles: { fontStyle: "bold" } }],
       ],
       theme: "striped",
       headStyles: { fillColor: [180, 90, 30] },
@@ -211,15 +157,27 @@ function Index() {
     autoTable(doc, {
       head: [["POTONGAN", "Jumlah"]],
       body: [
-        ["BPJS Kesehatan", f(r.bpjs.kesehatan)],
-        ["BPJS TK / JHT", f(r.bpjs.tenagaKerja)],
-        ["BPJS JP / Pensiun", f(r.bpjs.pensiun)],
-        ["Potongan Lainnya", f(r.potonganLain)],
-        [`${r.ter.label}`, f(r.ter.pajak)],
+        [{ content: `PPh 21 TER ${r.ter.kategori} (${r.ter.tarif}%) — acuan total pajak bruto`, styles: { fontStyle: "bold" } }, f(r.pph21TerTotal)],
+        ["PPh 21 dipotong dari upah (setelah pajak komponen terpisah)", f(r.pph21PotonganUtama)],
+        ...r.income2Offsets.map((line) => [line.label, f(line.value)]),
+        ...r.income3TaxLines.map((line) => [line.label, f(line.value)]),
+        ["Iuran BPJS Kesehatan dari Karyawan", f(r.bpjsEmployee.kesehatan)],
+        ["Iuran BPJS TK / JHT dari Karyawan", f(r.bpjsEmployee.jht)],
+        ["Iuran BPJS JP dari Karyawan", f(r.bpjsEmployee.jp)],
+        ...r.otherDeductions.map((line) => [line.label, f(line.value)]),
         [{ content: "Total Potongan", styles: { fontStyle: "bold" } }, { content: f(r.totalPotongan), styles: { fontStyle: "bold" } }],
       ],
       theme: "striped",
       headStyles: { fillColor: [120, 30, 30] },
+    });
+    autoTable(doc, {
+      head: [["PENGGANTIAN BIAYA", "Jumlah"]],
+      body: [
+        ...r.reimbursements.map((line) => [line.label, f(line.value)]),
+        [{ content: "Total Penggantian Biaya", styles: { fontStyle: "bold" } }, { content: f(r.reimbursementsTotal), styles: { fontStyle: "bold" } }],
+      ],
+      theme: "striped",
+      headStyles: { fillColor: [40, 100, 80] },
     });
     autoTable(doc, {
       body: [[
@@ -228,7 +186,7 @@ function Index() {
       ]],
       theme: "grid",
     });
-    doc.save(`Estimasi-Gaji-Operator-HD-${(r.f.nama || "operator").replace(/\s+/g, "_")}.pdf`);
+    doc.save(`Estimasi-Gaji-Operator-HD-${(r.form.nama || "operator").replace(/\s+/g, "_")}.pdf`);
   };
 
   const tabs: { id: Tab; label: string; icon: typeof HardHat }[] = [
@@ -237,8 +195,6 @@ function Index() {
     { id: "gaji", label: "Estimasi", icon: Wallet },
     { id: "profil", label: "Profil", icon: UserRound },
   ];
-
-  const ins = preview.insentif;
 
   return (
     <div className="min-h-screen bg-background pb-24">
@@ -291,8 +247,9 @@ function Index() {
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Gaji Pokok"><RupiahInput value={form.gajiPokok} onChange={set("gajiPokok")} /></Field>
-              <Field label="Tunjangan Uang Hadir / hari"><RupiahInput value={form.uangHadir} onChange={set("uangHadir")} /></Field>
+              <Field label="Gaji Pokok / bulan"><RupiahInput value={form.gajiPokok} onChange={set("gajiPokok")} /></Field>
+              <Field label="Tunjangan Jabatan / bulan"><RupiahInput value={form.tunjJabatan} onChange={set("tunjJabatan")} /></Field>
+              <Field label="Tunjangan Tidak Tetap / hari"><RupiahInput value={form.uangHadir} onChange={set("uangHadir")} /></Field>
             </CardContent>
           </Card>
         )}
@@ -301,66 +258,117 @@ function Index() {
           <>
             <Card>
               <CardHeader>
-                <CardTitle className="text-primary">I. Pendapatan</CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  Gaji pokok {formatRupiah(num(form.gajiPokok))} • Uang hadir {formatRupiah(num(form.uangHadir))}/hari (dari Profil)
-                </p>
+                <CardTitle className="text-primary">I. Pendapatan 1: Upah dan Insentif</CardTitle>
+                <p className="text-xs text-muted-foreground">Gaji pokok dan tunjangan jabatan dari Profil. Tunjangan tidak tetap = (Hadir + Cuti) × tarif per hari.</p>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
-                <Field label="A. Hari Kerja (hari)">
-                  <Input type="number" value={form.hariKerja} onChange={(e) => set("hariKerja")(e.target.value)} />
-                  <Capsule label={`Roster bulan ini: ${rosterKerja} hari${rosterCuti ? ` (incl. ${rosterCuti} cuti)` : ""}`} active={form.hariKerja === String(rosterKerja)} onClick={() => set("hariKerja")(String(rosterKerja))} />
-                </Field>
-                <Field label="B. Overtime sebulan (jam)">
-                  <Input type="number" value={form.jamOT} onChange={(e) => set("jamOT")(e.target.value)} />
+                <div className="sm:col-span-2 space-y-2">
+                  <Label className="text-xs font-medium text-muted-foreground">ABSENSI (hari)</Label>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                    <Field label="Hadir (H)"><Input type="number" min="0" value={form.hadir} onChange={(e) => set("hadir")(e.target.value)} /></Field>
+                    <Field label="Cuti (CT)"><Input type="number" min="0" value={form.cuti} onChange={(e) => set("cuti")(e.target.value)} /></Field>
+                    <Field label="Off (OFF)"><Input type="number" min="0" value={form.off} onChange={(e) => set("off")(e.target.value)} /></Field>
+                    <Field label="Sakit (S1)"><Input type="number" min="0" value={form.sakitS1} onChange={(e) => set("sakitS1")(e.target.value)} /></Field>
+                    <Field label="Sakit lama (S2)"><Input type="number" min="0" value={form.sakitS2} onChange={(e) => set("sakitS2")(e.target.value)} /></Field>
+                    <Field label="Mangkir (M)"><Input type="number" min="0" value={form.mangkir} onChange={(e) => set("mangkir")(e.target.value)} /></Field>
+                    <Field label="Izin berupah (I1)"><Input type="number" min="0" value={form.izinBerupah} onChange={(e) => set("izinBerupah")(e.target.value)} /></Field>
+                    <Field label="Izin tanpa upah (I)"><Input type="number" min="0" value={form.izinTanpaUpah} onChange={(e) => set("izinTanpaUpah")(e.target.value)} /></Field>
+                    <Field label="Karantina (KR)"><Input type="number" min="0" value={form.karantina} onChange={(e) => set("karantina")(e.target.value)} /></Field>
+                    <Field label="Skorsing (SK)"><Input type="number" min="0" value={form.skorsing} onChange={(e) => set("skorsing")(e.target.value)} /></Field>
+                  </div>
+                  <Capsule
+                    label={`Isi dari roster: ${Math.max(0, rosterKerja - rosterCuti)} hadir + ${rosterCuti} cuti`}
+                    active={form.hadir === String(Math.max(0, rosterKerja - rosterCuti)) && form.cuti === String(rosterCuti)}
+                    onClick={() => { set("hadir")(String(Math.max(0, rosterKerja - rosterCuti))); set("cuti")(String(rosterCuti)); }}
+                  />
+                </div>
+                <Field label="Upah Kerja Lembur (jam)">
+                  <Input type="number" min="0" value={form.jamOT} onChange={(e) => set("jamOT")(e.target.value)} />
                   <Capsule label={`Akumulasi logbook: ${logSum.ot} jam`} active={form.jamOT !== "" && num(form.jamOT) === logSum.ot} onClick={() => set("jamOT")(String(logSum.ot))} />
                 </Field>
-                <Field label="C. HM Operasi sebulan (target 180)">
-                  <Input type="number" value={form.hmOperasi} onChange={(e) => set("hmOperasi")(e.target.value)} />
-                  <Capsule label={`Akumulasi logbook: ${logSum.hm} HM`} active={form.hmOperasi !== "" && num(form.hmOperasi) === logSum.hm} onClick={() => set("hmOperasi")(String(logSum.hm))} />
-                </Field>
-                <div className="sm:col-span-2">
-                  <Label className="mb-2 block">D. Absensi (hari)</Label>
-                  <div className="grid grid-cols-3 gap-3">
-                    <Field label="Izin"><Input type="number" value={form.izin} onChange={(e) => set("izin")(e.target.value)} /></Field>
-                    <Field label="Sakit"><Input type="number" value={form.sakit} onChange={(e) => set("sakit")(e.target.value)} /></Field>
-                    <Field label="Mangkir"><Input type="number" value={form.mangkir} onChange={(e) => set("mangkir")(e.target.value)} /></Field>
-                  </div>
-                </div>
-                <div className="sm:col-span-2">
-                  <Label className="mb-2 block">E. Insentif Kinerja</Label>
-                  <div className="space-y-2 rounded-md border bg-primary/5 p-3 text-sm">
-                    <div className="flex justify-between"><span className="text-muted-foreground">Pencapaian HM ({preview.hm} jam • {(ins.pencapaian * 100).toFixed(1)}%)</span><span className="font-medium tabular-nums">{formatRupiah(ins.bagianHM)}</span></div>
-                    <div className="text-[11px] italic text-muted-foreground">{Math.round(ins.factor * 1000) / 1000} × 70% × {formatRupiah(2_000_000)}</div>
-                    <div className="flex justify-between"><span className="text-muted-foreground">Absensi ({preview.totalAbsensi} hari)</span><span className="font-medium tabular-nums">{formatRupiah(ins.bagianAbsensi)}</span></div>
-                    <div className="text-[11px] italic text-muted-foreground">{ins.absFactor} × 30% × {formatRupiah(2_000_000)}</div>
-                    <div className="flex justify-between border-t pt-2"><span className="font-medium">Total</span><span className="font-semibold tabular-nums text-primary">{formatRupiah(ins.total)}</span></div>
-                  </div>
-                </div>
-                <Field label="F. Bonus Safety"><RupiahInput value={form.bonusSafety} onChange={set("bonusSafety")} /></Field>
-                <Field label="G. Reward Best Operator"><RupiahInput value={form.rewardBestOperator} onChange={set("rewardBestOperator")} /></Field>
-                <Field label="H. Pendapatan Lainnya"><RupiahInput value={form.pendapatanLain} onChange={set("pendapatanLain")} /></Field>
-                <Field label="I. Subsidi Pajak Natura (tunai)"><RupiahInput value={form.subsidiPajak} onChange={set("subsidiPajak")} /></Field>
-                <Field label="J. Tunjangan Kesehatan (non-tunai, objek pajak)"><RupiahInput value={form.tunjKesehatan} onChange={set("tunjKesehatan")} /></Field>
+                <Field label="Upah Kerja Holiday"><RupiahInput value={form.upahHoliday} onChange={set("upahHoliday")} /></Field>
+                <Field label="Insentif Kehadiran"><RupiahInput value={form.insentifKehadiran} onChange={set("insentifKehadiran")} /></Field>
+                <Field label="Insentif Safety"><RupiahInput value={form.insentifSafety} onChange={set("insentifSafety")} /></Field>
+                <Field label="Insentif Kinerja"><RupiahInput value={form.insentifKinerja} onChange={set("insentifKinerja")} /></Field>
+                <Field label="Insentif Best Operator / Pengawas"><RupiahInput value={form.insentifBestOperator} onChange={set("insentifBestOperator")} /></Field>
+                <Field label="Insentif Pengawas (12 jam)"><RupiahInput value={form.insentifPengawas12Jam} onChange={set("insentifPengawas12Jam")} /></Field>
+                <Field label="Insentif Loading Lumpur"><RupiahInput value={form.insentifLoadingLumpur} onChange={set("insentifLoadingLumpur")} /></Field>
+                <Field label="Insentif OGS"><RupiahInput value={form.insentifOGS} onChange={set("insentifOGS")} /></Field>
+                <Field label="Adjustment"><RupiahInput value={form.adjustment} onChange={set("adjustment")} /></Field>
               </CardContent>
             </Card>
 
             <Card>
-              <CardHeader><CardTitle className="text-destructive">II. Potongan</CardTitle></CardHeader>
-              <CardContent className="grid gap-4 sm:grid-cols-2">
-                <p className="sm:col-span-2 text-xs text-muted-foreground">BPJS terisi otomatis dari gaji pokok. Ketik angka jika berbeda dengan slip resmi.</p>
-                <Field label="A. BPJS Kesehatan (1%)"><RupiahInput value={form.bpjsKes} onChange={set("bpjsKes")} placeholder={Math.round(autoBpjs.kesehatan).toLocaleString("id-ID")} /></Field>
-                <Field label="B. BPJS TK / JHT (2%)"><RupiahInput value={form.bpjsTk} onChange={set("bpjsTk")} placeholder={Math.round(autoBpjs.tenagaKerja).toLocaleString("id-ID")} /></Field>
-                <Field label="C. BPJS JP / Pensiun (1%)"><RupiahInput value={form.bpjsJp} onChange={set("bpjsJp")} placeholder={Math.round(autoBpjs.pensiun).toLocaleString("id-ID")} /></Field>
-                <Field label="D. Potongan Lainnya"><RupiahInput value={form.potonganLain} onChange={set("potonganLain")} /></Field>
-                <div className="sm:col-span-2 space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">E. PPh 21 TER 2024 (otomatis)</Label>
-                  <div className="flex items-center justify-between rounded-md border bg-muted/40 p-3 text-sm">
-                    <Badge variant="secondary">{form.status} • Kategori {preview.ter.kategori} • {preview.ter.tarif}%</Badge>
-                    <span className="font-semibold tabular-nums">{formatRupiah(preview.ter.pajak)}</span>
-                  </div>
-                  <p className="text-[11px] italic text-muted-foreground">{preview.ter.sub}</p>
+              <CardHeader>
+                <CardTitle>II. Pendapatan 2: Natura dan Iuran Perusahaan</CardTitle>
+                <p className="text-xs text-muted-foreground">Iuran JKK 1,74%, JKM 0,3%, dan BPJS Kesehatan 4% dihitung otomatis dari gaji pokok.</p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="rounded-md border bg-muted/40 p-3 text-sm">
+                  <Row label="BPJS TK (JKK) dari Perusahaan" value={formatRupiah(preview.income2Lines[0].value)} />
+                  <Row label="BPJS TK (JKM) dari Perusahaan" value={formatRupiah(preview.income2Lines[1].value)} />
+                  <Row label="BPJS Kesehatan dari Perusahaan" value={formatRupiah(preview.income2Lines[2].value)} />
                 </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Premi Inhealth dari Perusahaan (Natura)"><RupiahInput value={form.premiInhealth} onChange={set("premiInhealth")} /></Field>
+                  <Field label="Klaim Inhealth (Natura)"><RupiahInput value={form.klaimInhealth} onChange={set("klaimInhealth")} /></Field>
+                  <Field label="Tunjangan Rawat Inap (Natura)"><RupiahInput value={form.tunjRawatInap} onChange={set("tunjRawatInap")} /></Field>
+                  <Field label="Tunjangan Rawat Jalan (Natura)"><RupiahInput value={form.tunjRawatJalan} onChange={set("tunjRawatJalan")} /></Field>
+                </div>
+                <p className="text-[11px] text-muted-foreground">Pajak natura dan gross-up mengikuti tarif 15% pada spreadsheet. Komponen non-tunai ikut masuk bruto, lalu di-offset pada potongan.</p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>III. Pendapatan 3: Bantuan dan Bonus</CardTitle>
+                <p className="text-xs text-muted-foreground">Bantuan cuti dan bantuan perusahaan diisi sebagai nilai bersih; komponen lain diisi bruto.</p>
+              </CardHeader>
+              <CardContent className="grid gap-4 sm:grid-cols-2">
+                <Field label="Bantuan Uang Cuti (nilai bersih)"><RupiahInput value={form.bantuanCutiNet} onChange={set("bantuanCutiNet")} /></Field>
+                <Field label="Bantuan Perusahaan (nilai bersih)"><RupiahInput value={form.bantuanPerusahaanNet} onChange={set("bantuanPerusahaanNet")} /></Field>
+                <Field label="Bantuan Perumahan (bruto)"><RupiahInput value={form.bantuanPerumahan} onChange={set("bantuanPerumahan")} /></Field>
+                <Field label="Bonus Harmoni (bruto)"><RupiahInput value={form.bonusHarmoni} onChange={set("bonusHarmoni")} /></Field>
+                <Field label="Bonus Produksi (bruto)"><RupiahInput value={form.bonusProduksi} onChange={set("bonusProduksi")} /></Field>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader><CardTitle className="text-destructive">IV. Potongan</CardTitle></CardHeader>
+              <CardContent className="grid gap-4 sm:grid-cols-2">
+                <p className="sm:col-span-2 text-xs text-muted-foreground">Iuran karyawan otomatis mengikuti rumus spreadsheet dari gaji pokok; isi nilai jika ingin mengganti nilai otomatis.</p>
+                <Field label="BPJS Kesehatan (1%)"><RupiahInput value={form.bpjsKes} onChange={set("bpjsKes")} placeholder={autoBpjs.kesehatan.toLocaleString("id-ID")} /></Field>
+                <Field label="BPJS TK / JHT (2%)"><RupiahInput value={form.bpjsTk} onChange={set("bpjsTk")} placeholder={autoBpjs.tenagaKerja.toLocaleString("id-ID")} /></Field>
+                <Field label="BPJS JP (1%)"><RupiahInput value={form.bpjsJp} onChange={set("bpjsJp")} placeholder={autoBpjs.pensiun.toLocaleString("id-ID")} /></Field>
+                <Field label="Iuran DPLK AIA"><RupiahInput value={form.dplk} onChange={set("dplk")} /></Field>
+                <Field label="Iuran Dana Pensiun"><RupiahInput value={form.danaPensiun} onChange={set("danaPensiun")} /></Field>
+                <Field label="Iuran Anggota Serikat"><RupiahInput value={form.serikat} onChange={set("serikat")} /></Field>
+                <Field label="Angsuran Pinjaman Perusahaan"><RupiahInput value={form.pinjamanPerusahaan} onChange={set("pinjamanPerusahaan")} /></Field>
+                <Field label="Tagihan Minimarket"><RupiahInput value={form.minimarket} onChange={set("minimarket")} /></Field>
+                <Field label="Tagihan Catering Mess"><RupiahInput value={form.cateringMess} onChange={set("cateringMess")} /></Field>
+                <Field label="Infaq"><RupiahInput value={form.infaq} onChange={set("infaq")} /></Field>
+                <Field label="Sumbangan Sukarela"><RupiahInput value={form.sumbangan} onChange={set("sumbangan")} /></Field>
+                <Field label="Pengobatan tidak ditanggung Inhealth"><RupiahInput value={form.pengobatanTakDitanggung} onChange={set("pengobatanTakDitanggung")} /></Field>
+                <Field label="Potongan lainnya"><RupiahInput value={form.potonganLain} onChange={set("potonganLain")} /></Field>
+                <div className="sm:col-span-2 space-y-1.5">
+                  <Label className="text-xs font-medium text-muted-foreground">PPh 21 TER Bulanan</Label>
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 p-3 text-sm">
+                    <Badge variant="secondary">{form.status} • Kategori {preview.ter.kategori} • Tarif {preview.ter.tarif}%</Badge>
+                    <span className="font-semibold tabular-nums">Total TER: {formatRupiah(preview.pph21TerTotal)}</span>
+                  </div>
+                  <p className="text-[11px] italic text-muted-foreground">Potongan PPh dari upah setelah dikurangi pajak yang dicatat terpisah: {formatRupiah(preview.pph21PotonganUtama)}.</p>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>V. Penggantian Biaya</CardTitle>
+                <p className="text-xs text-muted-foreground">Ditambahkan setelah pendapatan bersih, sesuai spreadsheet.</p>
+              </CardHeader>
+              <CardContent className="grid gap-4 sm:grid-cols-2">
+                <Field label="Klaim biaya pengobatan (JPK)"><RupiahInput value={form.klaimJPK} onChange={set("klaimJPK")} /></Field>
+                <Field label="Penggantian biaya tiket pesawat"><RupiahInput value={form.tiket} onChange={set("tiket")} /></Field>
               </CardContent>
             </Card>
 
@@ -447,23 +455,6 @@ function RupiahInput({ value, onChange, placeholder = "0" }: { value: string; on
   );
 }
 
-function ReadOnlyRupiah({ value }: { value: number }) {
-  return (
-    <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-        Rp
-      </span>
-      <Input
-        readOnly
-        tabIndex={-1}
-        className="pl-9 tabular-nums bg-muted/40 cursor-default"
-        value={Math.round(value).toLocaleString("id-ID")}
-      />
-    </div>
-  );
-}
-
-
 function Row({ label, value, sub, bold }: { label: string; value: string; sub?: string; bold?: boolean }) {
   return (
     <div className={`flex items-start justify-between py-1.5 ${bold ? "font-bold text-foreground" : ""}`}>
@@ -476,24 +467,6 @@ function Row({ label, value, sub, bold }: { label: string; value: string; sub?: 
   );
 }
 
-function shareWA(r: Result) {
-  const f = formatRupiah;
-  const lines = [
-    "*ESTIMASI GAJI OPERATOR HD*",
-    r.f.site ? `Site: ${r.f.site}` : "",
-    `Nama: ${r.f.nama || "-"} (${r.f.status}) • Kru ${r.f.kru}`,
-    "",
-    `Pendapatan Tunai: ${f(r.pendapatanTunai)}`,
-    `Bruto (objek pajak): ${f(r.bruto)}`,
-    `${r.ter.label}: ${f(r.ter.pajak)}`,
-    `Total Potongan: ${f(r.totalPotongan)}`,
-    "",
-    `*Take Home Pay: ${f(r.takeHome)}*`,
-    "_Hanya estimasi_",
-  ];
-  window.open(`https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
-}
-
 function SlipGaji({ result: r, onExportPDF }: { result: Result; onExportPDF?: () => void }) {
   const f = formatRupiah;
   return (
@@ -501,43 +474,66 @@ function SlipGaji({ result: r, onExportPDF }: { result: Result; onExportPDF?: ()
       <CardHeader className="bg-primary/5">
         <CardTitle className="text-center">Estimasi Gaji Operator HD</CardTitle>
         <div className="grid grid-cols-2 gap-1 pt-2 text-sm">
-          <div><span className="text-muted-foreground">Nama:</span> <strong>{r.f.nama || "-"}</strong></div>
-          <div><span className="text-muted-foreground">NIK:</span> <strong>{r.f.nik || "-"}</strong></div>
-          <div><span className="text-muted-foreground">Status:</span> <strong>{r.f.status}</strong></div>
-          <div><span className="text-muted-foreground">Kru:</span> <strong>{r.f.kru}</strong></div>
+          <div><span className="text-muted-foreground">Nama:</span> <strong>{r.form.nama || "-"}</strong></div>
+          <div><span className="text-muted-foreground">NIK:</span> <strong>{r.form.nik || "-"}</strong></div>
+          <div><span className="text-muted-foreground">Status / TER:</span> <strong>{r.form.status} / {r.ter.kategori}</strong></div>
+          <div><span className="text-muted-foreground">Kru:</span> <strong>{r.form.kru}</strong></div>
+          <div className="col-span-2"><span className="text-muted-foreground">Site:</span> <strong>{r.form.site || "-"}</strong></div>
         </div>
       </CardHeader>
       <CardContent className="space-y-5 pt-6">
         <section>
-          <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">Pendapatan</h3>
+          <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">I. Pendapatan 1 — Upah dan Insentif</h3>
           <Separator className="mb-2" />
-          <Row label="Gaji Pokok" value={f(r.gajiPokok)} />
-          <Row label="Overtime" sub={`${r.jamOT} jam × (${f(r.gajiPokok)} / 173)`} value={f(r.overtime)} />
-          <Row label="Insentif Kinerja" sub={`HM ${r.hm} (${(r.insentif.pencapaian * 100).toFixed(1)}%) • Absensi ${r.totalAbsensi}`} value={f(r.insentif.total)} />
-          <Row label="Bonus Kehadiran" value={f(r.bonusKehadiran)} />
-          <Row label="Tunjangan Kehadiran" sub={`${r.f.hariKerja || 0} hari × ${f(num(r.f.uangHadir))}`} value={f(r.tunjanganKehadiran)} />
-          <Row label="Bonus Safety" value={f(num(r.f.bonusSafety))} />
-          <Row label="Reward Best Operator" value={f(num(r.f.rewardBestOperator))} />
-          <Row label="Pendapatan Lainnya" value={f(num(r.f.pendapatanLain))} />
-          <Row label="Subsidi Pajak Natura (tunai)" value={f(r.subsidiPajak)} />
+          {r.income1Lines.map((line) => <Row key={line.label} label={line.label} value={f(line.value)} />)}
           <Separator className="my-2" />
-          <Row label="Total Pendapatan Tunai" value={f(r.pendapatanTunai)} bold />
-          <Row label="Tunjangan Kesehatan (non-tunai)" value={f(r.tunjKesehatan)} />
-          <Row label="Penghasilan Bruto (objek pajak)" value={f(r.bruto)} bold />
+          <Row label="Subtotal Pendapatan 1" value={f(r.income1)} bold />
         </section>
         <section>
-          <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-destructive">Potongan</h3>
+          <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">II. Pendapatan 2 — Natura dan Iuran Perusahaan</h3>
           <Separator className="mb-2" />
-          <Row label="BPJS Kesehatan" value={f(r.bpjs.kesehatan)} />
-          <Row label="BPJS TK / JHT" value={f(r.bpjs.tenagaKerja)} />
-          <Row label="BPJS JP / Pensiun" value={f(r.bpjs.pensiun)} />
-          <Row label="Potongan Lainnya" value={f(r.potonganLain)} />
-          <Row label={r.ter.label} sub={r.ter.sub} value={f(r.ter.pajak)} />
+          {r.income2Lines.map((line) => <Row key={line.label} label={line.label} value={f(line.value)} />)}
+          <Separator className="my-2" />
+          <Row label="Subtotal Pendapatan 2" value={f(r.income2)} bold />
+        </section>
+        <section>
+          <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">III. Pendapatan 3 — Bantuan dan Bonus</h3>
+          <Separator className="mb-2" />
+          {r.income3Lines.map((line) => <Row key={line.label} label={line.label} value={f(line.value)} />)}
+          <Separator className="my-2" />
+          <Row label="Subtotal Pendapatan 3" value={f(r.income3)} bold />
+          <Separator className="my-2" />
+          <Row label="Penghasilan Bruto (objek PPh 21)" value={f(r.bruto)} bold />
+        </section>
+        <section>
+          <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-destructive">IV. PPh 21 dan Potongan</h3>
+          <Separator className="mb-2" />
+          <Row label={`PPh 21 TER ${r.ter.kategori} (${r.ter.tarif}%) — acuan bruto total`} value={f(r.pph21TerTotal)} sub="Nilai acuan TER; bukan tambahan di luar rincian potongan berikut." />
+          <Row label="PPh 21 dipotong dari upah" value={f(r.pph21PotonganUtama)} />
+          <Separator className="my-2" />
+          <p className="py-1 text-xs font-semibold text-muted-foreground">Offset Pendapatan 2 (H52)</p>
+          {r.income2Offsets.map((line) => <Row key={line.label} label={line.label} value={f(line.value)} />)}
+          <Row label="Total Offset Pendapatan 2 (H52)" value={f(r.income2OffsetTotal)} bold />
+          <p className="py-1 text-xs font-semibold text-muted-foreground">PPh Pendapatan 3 (H59)</p>
+          {r.income3TaxLines.map((line) => <Row key={line.label} label={line.label} value={f(line.value)} />)}
+          <Row label="Total PPh Pendapatan 3 (H59)" value={f(r.income3Tax)} bold />
+          <Separator className="my-2" />
+          <Row label="Iuran BPJS Kesehatan karyawan" value={f(r.bpjsEmployee.kesehatan)} />
+          <Row label="Iuran BPJS TK / JHT karyawan" value={f(r.bpjsEmployee.jht)} />
+          <Row label="Iuran BPJS JP karyawan" value={f(r.bpjsEmployee.jp)} />
+          {r.otherDeductions.map((line) => <Row key={line.label} label={line.label} value={f(line.value)} />)}
           <Separator className="my-2" />
           <Row label="Total Potongan" value={f(r.totalPotongan)} bold />
         </section>
+        <section>
+          <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-primary">V. Penggantian Biaya</h3>
+          <Separator className="mb-2" />
+          {r.reimbursements.map((line) => <Row key={line.label} label={line.label} value={f(line.value)} />)}
+          <Separator className="my-2" />
+          <Row label="Total Penggantian Biaya" value={f(r.reimbursementsTotal)} bold />
+        </section>
         <p className="text-center text-xs text-muted-foreground">
-          Perhitungan ini hanya bersifat estimasi, perbedaan biasanya terletak di perhitungan pajak
+          Perhitungan mengikuti komponen dan pemisahan pajak pada spreadsheet; hasil tetap bersifat estimasi.
         </p>
         <div className="rounded-lg bg-primary p-4 text-primary-foreground">
           <div className="flex items-center justify-between">
@@ -546,7 +542,6 @@ function SlipGaji({ result: r, onExportPDF }: { result: Result; onExportPDF?: ()
           </div>
         </div>
         <Button size="lg" variant="outline" onClick={onExportPDF} className="w-full"><FileDown className="mr-2 h-5 w-5" /> Export PDF</Button>
-        <Button size="lg" variant="outline" onClick={() => shareWA(r)} className="w-full"><MessageCircle className="mr-2 h-5 w-5" /> Kirim ke WhatsApp</Button>
       </CardContent>
     </Card>
   );
