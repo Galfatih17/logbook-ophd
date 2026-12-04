@@ -220,23 +220,8 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs, onEditOperati
   }, [nationalHolidays]);
   const kerja = days.filter((x) => x.s !== "OFF").length;
   const cutiBulan = countCuti(kru, cuti, ym.y, ym.m);
-  const todayCuti = today ? isCuti(cuti, today.getFullYear(), today.getMonth(), today.getDate()) : undefined;
   const siang = days.filter((x) => x.s === "S").length;
   const malam = days.filter((x) => x.s === "M").length;
-
-  // Info hari ini & blok berikutnya
-  const info = useMemo(() => {
-    if (!today) return null;
-    const y = today.getFullYear(), m = today.getMonth(), d = today.getDate();
-    const cur = getShift(kru, y, m, d);
-    let i = 1;
-    while (getShift(kru, y, m, d + i) === cur) i++;
-    const next = getShift(kru, y, m, d + i);
-    let len = 1;
-    while (getShift(kru, y, m, d + i + len) === next) len++;
-    const nextDate = new Date(y, m, d + i);
-    return { cur, next, len, nextDate };
-  }, [kru, today]);
 
   const label = (s: Shift) => (s === "S" ? "Siang" : s === "M" ? "Malam" : "OFF");
   const shiftMonth = (delta: number) =>
@@ -369,16 +354,6 @@ export function RosterCalendar({ kru, setKru, cuti, setCuti, logs, onEditOperati
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {info && (
-          <div className="rounded-md border bg-primary/5 p-3 text-sm">
-            <div>Hari ini: <b className="text-primary">{todayCuti ? `CUTI (${todayCuti.alasan})` : label(info.cur)}</b></div>
-            <div className="text-muted-foreground">
-              Berikutnya: <b className="text-foreground">{info.next === "OFF" ? "OFF" : `${info.len} ${label(info.next)}`}</b>{" "}
-              mulai {info.nextDate.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}
-            </div>
-          </div>
-        )}
-
         <div className="flex items-center justify-between">
           <Button variant="ghost" size="icon" onClick={() => shiftMonth(-1)}><ChevronLeft /></Button>
           <span className="font-semibold">{MONTHS[ym.m]} {ym.y}</span>
