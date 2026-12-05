@@ -27,7 +27,6 @@ import {
   Wallet,
   UserRound,
   RefreshCw,
-  Globe,
 } from "lucide-react";
 import { RosterCalendar, countKerja, countCuti, type Cuti } from "@/components/RosterCalendar";
 import {
@@ -74,9 +73,7 @@ export const Route = createFileRoute("/")({
 });
 
 type Tab = "op" | "kal" | "gaji" | "profil";
-type NavTab =
-  | { id: Tab; label: string; icon: typeof HardHat }
-  | { id: "portal"; label: string; icon: typeof HardHat; href: string };
+type NavTab = { id: Tab; label: string; icon: typeof HardHat };
 type Result = ReturnType<typeof buildPayrollResult>;
 type HistoryItem = { at: number; bulan: string; gross: number; takeHome: number };
 type Form = PayrollForm;
@@ -192,7 +189,6 @@ function Index() {
     { id: "kal", label: "Kalender", icon: CalendarDays },
     { id: "gaji", label: "Estimasi", icon: Wallet },
     { id: "profil", label: "Profil", icon: UserRound },
-    { id: "portal", label: "Satu SIMS", icon: Globe, href: "https://asatu.ptsims.co.id" },
   ];
 
   return (
@@ -693,24 +689,8 @@ function Index() {
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 backdrop-blur">
-        <div className="mx-auto grid max-w-3xl grid-cols-5">
+        <div className="mx-auto grid max-w-3xl grid-cols-4">
           {tabs.map((t) => {
-            if (t.id === "portal") {
-              return (
-                <a
-                  key={t.id}
-                  href={t.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Satu SIMS — buka portal di browser baru"
-                  className="flex flex-col items-center gap-1 py-2.5 text-xs font-medium text-muted-foreground"
-                >
-                  <t.icon className="h-5 w-5" />
-                  {t.label}
-                </a>
-              );
-            }
-
             return (
               <button
                 key={t.id}
