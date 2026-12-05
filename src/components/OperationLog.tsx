@@ -177,9 +177,8 @@ export function OperationLog({
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">HM Awal</Label>
             <Input
-              type="number"
+              type="tel"
               inputMode="decimal"
-              step="any"
               value={hmAwal}
               onChange={(e) => setHmAwal(e.target.value)}
             />
@@ -187,9 +186,8 @@ export function OperationLog({
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">HM Akhir</Label>
             <Input
-              type="number"
+              type="tel"
               inputMode="decimal"
-              step="any"
               value={hmAkhir}
               onChange={(e) => setHmAkhir(e.target.value)}
             />
@@ -203,9 +201,8 @@ export function OperationLog({
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Overtime Hari Ini (jam)</Label>
             <Input
-              type="number"
+              type="tel"
               inputMode="decimal"
-              step="any"
               value={ot}
               onChange={(e) => setOt(e.target.value)}
             />
