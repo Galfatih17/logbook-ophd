@@ -1,10 +1,15 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { LogEntry } from "@/components/OperationLog";
+import { downloadPdf } from "@/lib/pdf-download";
 
 export type OperatorIdentity = { nama: string; nik: string; site: string; kru: number };
 
-export function exportOperationReport(logs: LogEntry[], key: string, operator: OperatorIdentity) {
+export async function exportOperationReport(
+  logs: LogEntry[],
+  key: string,
+  operator: OperatorIdentity,
+) {
   const [year, month] = key.split("-").map(Number);
   if (!year || !month || month > 12) return;
   const period = new Date(year, month - 1, 1).toLocaleDateString("id-ID", {
@@ -94,7 +99,8 @@ export function exportOperationReport(logs: LogEntry[], key: string, operator: O
     doc.text(`Rekap catatan operator - ${period}`, 12, 202);
     doc.text(`${page} / ${pages}`, 285, 202, { align: "right" });
   }
-  doc.save(
+  await downloadPdf(
+    doc,
     `Rekap-HM-Overtime-${key}-${(operator.nama || "operator").replace(/[^\p{L}\p{N}_-]+/gu, "_")}.pdf`,
   );
 }

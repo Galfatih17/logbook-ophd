@@ -1,6 +1,7 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { buildPayrollResult } from "./payroll-estimate";
+import { downloadPdf } from "./pdf-download";
 
 type PayrollResult = ReturnType<typeof buildPayrollResult>;
 type RGB = [number, number, number];
@@ -434,8 +435,11 @@ export function createPayrollEstimatePdf(result: PayrollResult, createdAt = new 
   return doc;
 }
 
-export function downloadPayrollEstimatePdf(result: PayrollResult, createdAt = new Date()): void {
+export async function downloadPayrollEstimatePdf(
+  result: PayrollResult,
+  createdAt = new Date(),
+): Promise<void> {
   const doc = createPayrollEstimatePdf(result, createdAt);
   const safeName = (result.form.nama || "operator").trim().replace(/[^a-zA-Z0-9-_]+/g, "_");
-  doc.save(`Rincian-Gaji-PPh21-${safeName}.pdf`);
+  await downloadPdf(doc, `Rincian-Gaji-PPh21-${safeName}.pdf`);
 }
