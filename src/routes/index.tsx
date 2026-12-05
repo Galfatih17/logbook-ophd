@@ -11,7 +11,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import {
   HardHat, Calculator, FileDown, RotateCcw, History,
-  Trash2, SunMedium, MoonStar, ClipboardList, CalendarDays, Wallet, UserRound, RefreshCw,
+  Trash2, SunMedium, MoonStar, ClipboardList, CalendarDays, Wallet, UserRound, RefreshCw, Globe, ExternalLink,
 } from "lucide-react";
 import { RosterCalendar, countKerja, countCuti, type Cuti } from "@/components/RosterCalendar";
 import { OperationLog, monthKey, summarize, type LogEntry, type OperationLogEditRequest } from "@/components/OperationLog";
@@ -38,7 +38,7 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-type Tab = "op" | "kal" | "gaji" | "profil";
+type Tab = "op" | "kal" | "gaji" | "profil" | "portal";
 type Result = ReturnType<typeof buildPayrollResult>;
 type HistoryItem = { at: number; bulan: string; gross: number; takeHome: number };
 type Form = PayrollForm;
@@ -133,6 +133,7 @@ function Index() {
     { id: "kal", label: "Kalender", icon: CalendarDays },
     { id: "gaji", label: "Estimasi", icon: Wallet },
     { id: "profil", label: "Profil", icon: UserRound },
+    { id: "portal", label: "A-SATU", icon: Globe },
   ];
 
   return (
@@ -158,6 +159,29 @@ function Index() {
         {tab === "op" && <OperationLog logs={logs} setLogs={setLogs} kru={kru} defaultUnit={form.unit} operator={{ nama: form.nama, nik: form.nik, site: form.site, kru }} editRequest={operationEditRequest} onEditRequestHandled={clearOperationEditRequest} />}
 
         {tab === "kal" && <RosterCalendar kru={kru} setKru={(k) => set("kru")(String(k))} cuti={cuti} setCuti={setCuti} logs={logs} onEditOperation={openOperationEditor} />}
+
+        {tab === "portal" && (
+          <section className="space-y-4">
+            <div>
+              <h2 className="text-xl font-bold text-foreground">Portal A-SATU</h2>
+              <p className="text-sm text-muted-foreground">Akses portal SIMS dari browser HP.</p>
+            </div>
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2"><Globe className="h-5 w-5 text-primary" />A-SATU SIMS</CardTitle>
+                <p className="text-sm text-muted-foreground">asatu.sims.co.id</p>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Button asChild size="lg" className="w-full">
+                  <a href="https://asatu.sims.co.id" target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="h-5 w-5" />Buka di browser HP
+                  </a>
+                </Button>
+                <p className="text-xs text-muted-foreground">Anda mungkin perlu masuk dengan akun karyawan dan memakai jaringan yang dapat mengakses portal.</p>
+              </CardContent>
+            </Card>
+          </section>
+        )}
 
         {tab === "profil" && (
           <Card>
@@ -337,7 +361,7 @@ function Index() {
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 backdrop-blur">
-        <div className="mx-auto grid max-w-3xl grid-cols-4">
+        <div className="mx-auto grid max-w-3xl grid-cols-5">
           {tabs.map((t) => (
             <button
               key={t.id}
