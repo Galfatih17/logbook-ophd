@@ -45,6 +45,10 @@ function todayStr() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+function keepDecimalChars(value: string) {
+  return value.replace(/[^\d.,]/g, "").replace(/([.,].*)[.,]/g, "$1");
+}
+
 export function OperationLog({
   logs,
   setLogs,
@@ -178,18 +182,20 @@ export function OperationLog({
             <Label className="text-xs text-muted-foreground">HM Awal</Label>
             <Input
               type="tel"
-              inputMode="decimal"
+              inputMode="numeric"
+              pattern="[0-9.,]*"
               value={hmAwal}
-              onChange={(e) => setHmAwal(e.target.value)}
+              onChange={(e) => setHmAwal(keepDecimalChars(e.target.value))}
             />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">HM Akhir</Label>
             <Input
               type="tel"
-              inputMode="decimal"
+              inputMode="numeric"
+              pattern="[0-9.,]*"
               value={hmAkhir}
-              onChange={(e) => setHmAkhir(e.target.value)}
+              onChange={(e) => setHmAkhir(keepDecimalChars(e.target.value))}
             />
           </div>
           <div className="space-y-1.5">
@@ -202,9 +208,10 @@ export function OperationLog({
             <Label className="text-xs text-muted-foreground">Overtime Hari Ini (jam)</Label>
             <Input
               type="tel"
-              inputMode="decimal"
+              inputMode="numeric"
+              pattern="[0-9.,]*"
               value={ot}
-              onChange={(e) => setOt(e.target.value)}
+              onChange={(e) => setOt(keepDecimalChars(e.target.value))}
             />
           </div>
           <div className="col-span-2 space-y-1.5">
