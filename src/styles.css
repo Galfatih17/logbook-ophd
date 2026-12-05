@@ -147,8 +147,12 @@
   min-inline-size: 0;
   color-scheme: light;
 }
-.dark .date-picker-input { color-scheme: dark; }
-.date-picker-input::-webkit-date-and-time-value { text-align: left; }
+.dark .date-picker-input {
+  color-scheme: dark;
+}
+.date-picker-input::-webkit-date-and-time-value {
+  text-align: left;
+}
 .date-picker-input::-webkit-calendar-picker-indicator {
   cursor: pointer;
   flex-shrink: 0;
@@ -156,12 +160,18 @@
   margin-left: 2px;
   padding: 3px;
 }
-.logbook-table th, .logbook-table td {
+.logbook-table th,
+.logbook-table td {
   border-right: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
-.logbook-table th:last-child, .logbook-table td:last-child { border-right: 0; }
-.logbook-table tbody tr:last-child td { border-bottom: 0; }
+.logbook-table th:last-child,
+.logbook-table td:last-child {
+  border-right: 0;
+}
+.logbook-table tbody tr:last-child td {
+  border-bottom: 0;
+}
 
 /* Hide the Lovable badge injected by the hosting server. */
 #lovable-badge {

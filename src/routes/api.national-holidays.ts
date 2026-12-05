@@ -16,31 +16,86 @@ type Holiday = {
 // Sumber: https://setkab.go.id/en/govt-annnounces-2027-national-holidays-and-collective-leave-days/
 const OFFICIAL_2027: Holiday[] = [
   { date: "2027-01-01", name: "Tahun Baru 2027", type: "Libur nasional", note: "" },
-  { date: "2027-01-05", name: "Isra Mikraj Nabi Muhammad SAW 1448 H", type: "Libur nasional", note: "" },
-  { date: "2027-02-05", name: "Cuti Bersama Tahun Baru Imlek 2578 Kongzili", type: "Cuti bersama", note: "" },
+  {
+    date: "2027-01-05",
+    name: "Isra Mikraj Nabi Muhammad SAW 1448 H",
+    type: "Libur nasional",
+    note: "",
+  },
+  {
+    date: "2027-02-05",
+    name: "Cuti Bersama Tahun Baru Imlek 2578 Kongzili",
+    type: "Cuti bersama",
+    note: "",
+  },
   { date: "2027-02-06", name: "Tahun Baru Imlek 2578 Kongzili", type: "Libur nasional", note: "" },
-  { date: "2027-03-08", name: "Hari Suci Nyepi (Tahun Baru Saka 1949)", type: "Libur nasional", note: "" },
+  {
+    date: "2027-03-08",
+    name: "Hari Suci Nyepi (Tahun Baru Saka 1949)",
+    type: "Libur nasional",
+    note: "",
+  },
   { date: "2027-03-09", name: "Cuti Bersama Idulfitri 1448 H", type: "Cuti bersama", note: "" },
-  { date: "2027-03-10", name: "Hari Raya Idulfitri 1448 H", type: "Libur nasional", note: "Tanggal Idulfitri mengikuti penetapan Menteri Agama." },
-  { date: "2027-03-11", name: "Hari Raya Idulfitri 1448 H", type: "Libur nasional", note: "Tanggal Idulfitri mengikuti penetapan Menteri Agama." },
+  {
+    date: "2027-03-10",
+    name: "Hari Raya Idulfitri 1448 H",
+    type: "Libur nasional",
+    note: "Tanggal Idulfitri mengikuti penetapan Menteri Agama.",
+  },
+  {
+    date: "2027-03-11",
+    name: "Hari Raya Idulfitri 1448 H",
+    type: "Libur nasional",
+    note: "Tanggal Idulfitri mengikuti penetapan Menteri Agama.",
+  },
   { date: "2027-03-12", name: "Cuti Bersama Idulfitri 1448 H", type: "Cuti bersama", note: "" },
   { date: "2027-03-15", name: "Cuti Bersama Idulfitri 1448 H", type: "Cuti bersama", note: "" },
   { date: "2027-03-25", name: "Cuti Bersama Wafat Yesus Kristus", type: "Cuti bersama", note: "" },
   { date: "2027-03-26", name: "Wafat Yesus Kristus", type: "Libur nasional", note: "" },
-  { date: "2027-03-28", name: "Hari Kebangkitan Yesus Kristus (Paskah)", type: "Libur nasional", note: "" },
+  {
+    date: "2027-03-28",
+    name: "Hari Kebangkitan Yesus Kristus (Paskah)",
+    type: "Libur nasional",
+    note: "",
+  },
   { date: "2027-05-01", name: "Hari Buruh Internasional", type: "Libur nasional", note: "" },
   { date: "2027-05-06", name: "Kenaikan Yesus Kristus", type: "Libur nasional", note: "" },
-  { date: "2027-05-17", name: "Hari Raya Iduladha 1448 H", type: "Libur nasional", note: "Tanggal Iduladha mengikuti penetapan Menteri Agama." },
-  { date: "2027-05-18", name: "Cuti Bersama Iduladha 1448 H", type: "Cuti bersama", note: "Tanggal Iduladha mengikuti penetapan Menteri Agama." },
-  { date: "2027-05-19", name: "Cuti Bersama Hari Raya Waisak 2571 BE", type: "Cuti bersama", note: "" },
+  {
+    date: "2027-05-17",
+    name: "Hari Raya Iduladha 1448 H",
+    type: "Libur nasional",
+    note: "Tanggal Iduladha mengikuti penetapan Menteri Agama.",
+  },
+  {
+    date: "2027-05-18",
+    name: "Cuti Bersama Iduladha 1448 H",
+    type: "Cuti bersama",
+    note: "Tanggal Iduladha mengikuti penetapan Menteri Agama.",
+  },
+  {
+    date: "2027-05-19",
+    name: "Cuti Bersama Hari Raya Waisak 2571 BE",
+    type: "Cuti bersama",
+    note: "",
+  },
   { date: "2027-05-20", name: "Hari Raya Waisak 2571 BE", type: "Libur nasional", note: "" },
   { date: "2027-06-01", name: "Hari Lahir Pancasila", type: "Libur nasional", note: "" },
   { date: "2027-06-06", name: "Tahun Baru Islam 1449 H", type: "Libur nasional", note: "" },
   { date: "2027-08-15", name: "Maulid Nabi Muhammad SAW 1449 H", type: "Libur nasional", note: "" },
-  { date: "2027-08-17", name: "Hari Kemerdekaan Republik Indonesia", type: "Libur nasional", note: "" },
+  {
+    date: "2027-08-17",
+    name: "Hari Kemerdekaan Republik Indonesia",
+    type: "Libur nasional",
+    note: "",
+  },
   { date: "2027-12-24", name: "Cuti Bersama Hari Raya Natal", type: "Cuti bersama", note: "" },
   { date: "2027-12-25", name: "Hari Raya Natal", type: "Libur nasional", note: "" },
-  { date: "2027-12-26", name: "Isra Mikraj Nabi Muhammad SAW 1449 H", type: "Libur nasional", note: "" },
+  {
+    date: "2027-12-26",
+    name: "Isra Mikraj Nabi Muhammad SAW 1449 H",
+    type: "Libur nasional",
+    note: "",
+  },
 ];
 
 function unescapeIcs(value: string) {
@@ -98,7 +153,9 @@ function parseHolidays(calendar: string, year: number): Holiday[] {
   }
 
   if (year === 2027) return OFFICIAL_2027;
-  return [...holidays.values()].sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name));
+  return [...holidays.values()].sort(
+    (a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name),
+  );
 }
 
 export const Route = createFileRoute("/api/national-holidays")({
@@ -132,10 +189,13 @@ export const Route = createFileRoute("/api/national-holidays")({
             },
           });
         } catch {
-          return new Response(JSON.stringify({ error: "Kalender nasional belum dapat disinkronkan." }), {
-            status: 502,
-            headers: { "content-type": "application/json; charset=utf-8" },
-          });
+          return new Response(
+            JSON.stringify({ error: "Kalender nasional belum dapat disinkronkan." }),
+            {
+              status: 502,
+              headers: { "content-type": "application/json; charset=utf-8" },
+            },
+          );
         }
       },
     },

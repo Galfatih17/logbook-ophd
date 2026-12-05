@@ -38,7 +38,14 @@ export function calcInsentifKinerja(hmOperasi: number, totalAbsensi: number) {
   else if (totalAbsensi === 3) absFactor = 0.5;
   const bagianAbsensi = absFactor * 0.3 * INSENTIF_BASE;
 
-  return { pencapaian, factor, absFactor, bagianHM, bagianAbsensi, total: bagianHM + bagianAbsensi };
+  return {
+    pencapaian,
+    factor,
+    absFactor,
+    bagianHM,
+    bagianAbsensi,
+    total: bagianHM + bagianAbsensi,
+  };
 }
 
 export function calcBonusKehadiran(totalAbsensi: number): number {

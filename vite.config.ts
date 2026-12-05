@@ -7,8 +7,9 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
 
-// CAPACITOR=1 builds a static SPA shell (dist/client/_shell.html) for the offline Android APK.
+// CAPACITOR=1 builds a static SPA shell in .output/public for the offline Android APK.
 const isApk = process.env.CAPACITOR === "1";
+const pwaOutputDir = ".output/public";
 
 export default defineConfig({
   tanstackStart: {
@@ -22,10 +23,10 @@ export default defineConfig({
         injectRegister: null,
         manifest: false,
         filename: "sw.js",
-        outDir: "dist/client",
+        outDir: pwaOutputDir,
         devOptions: { enabled: false },
         workbox: {
-          globDirectory: "dist/client",
+          globDirectory: pwaOutputDir,
           globPatterns: ["**/*.{js,css,png,ico,svg,woff2,json}"],
           navigateFallback: null,
           cleanupOutdatedCaches: true,

@@ -1,12 +1,14 @@
 # Estimasi Gaji Operator HD — Android APK (Full Offline)
 
 ## Cara tercepat (GitHub Actions)
+
 1. Pastikan proyek tersinkron ke GitHub (branch `main`).
 2. Buka tab **Actions** → **Build Android APK Offline** → **Run workflow**.
 3. Setelah selesai (±10 menit), unduh artifact **Estimasi-Gaji-Operator-HD-APK** → `app-debug.apk`.
 4. Pasang di HP (izinkan "Instal dari sumber tidak dikenal").
 
 ## Build manual di komputer (Android Studio)
+
 ```bash
 npm install
 bash scripts/prepare-apk.sh            # hasil: folder ./www (offline)
@@ -17,11 +19,13 @@ npx cap open android                   # Build > Build APK(s)
 ```
 
 ## Kenapa full offline
+
 - `CAPACITOR=1` membuat versi SPA statis; semua HTML/JS/CSS/ikon dibundel ke dalam APK.
 - Tidak ada `server.url` di `capacitor.config.json`, jadi aplikasi tidak membuka situs online.
 - Tidak ada font/CDN eksternal; data tersimpan di localStorage perangkat; PDF dibuat di perangkat (jsPDF).
 
 ## Master prompt (untuk Manus / AI lain)
+
 Kemas repositori ini menjadi APK Android offline dengan Capacitor 7.
 Jalankan `bash scripts/prepare-apk.sh` (menghasilkan `www/index.html`), lalu `npx cap add android`,
 `npx cap sync android`, dan `./gradlew assembleDebug` di folder `android`. App ID `id.estgaji.operatorhd`,

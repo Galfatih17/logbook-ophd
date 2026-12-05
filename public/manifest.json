@@ -21,11 +21,33 @@
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "/screenshot-mobile.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Estimasi gaji operator HD" },
-    { "src": "/screenshot-wide.png", "sizes": "1920x1080", "type": "image/png", "form_factor": "wide", "label": "Tampilan layar lebar" }
+    {
+      "src": "/screenshot-mobile.png",
+      "sizes": "1080x1920",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Estimasi gaji operator HD"
+    },
+    {
+      "src": "/screenshot-wide.png",
+      "sizes": "1920x1080",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Tampilan layar lebar"
+    }
   ],
   "shortcuts": [
-    { "name": "Logbook HM", "short_name": "Logbook", "url": "/?tab=operation", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Estimasi Gaji", "short_name": "Gaji", "url": "/?tab=gaji", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+    {
+      "name": "Logbook HM",
+      "short_name": "Logbook",
+      "url": "/?tab=operation",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Estimasi Gaji",
+      "short_name": "Gaji",
+      "url": "/?tab=gaji",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    }
   ]
 }

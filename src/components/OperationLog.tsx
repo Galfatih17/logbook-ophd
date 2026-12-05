@@ -46,7 +46,13 @@ function todayStr() {
 }
 
 export function OperationLog({
-  logs, setLogs, kru, defaultUnit, operator, editRequest, onEditRequestHandled,
+  logs,
+  setLogs,
+  kru,
+  defaultUnit,
+  operator,
+  editRequest,
+  onEditRequestHandled,
 }: {
   logs: LogEntry[];
   setLogs: (l: LogEntry[]) => void;
@@ -65,7 +71,10 @@ export function OperationLog({
   const [catatan, setCatatan] = useState("");
   const [viewKey, setViewKey] = useState(monthKey());
 
-  const n = (v: string) => { const x = parseFloat(v.replace(",", ".")); return isFinite(x) ? x : 0; };
+  const n = (v: string) => {
+    const x = parseFloat(v.replace(",", "."));
+    return isFinite(x) ? x : 0;
+  };
   const hmHari = Math.max(0, n(hmAkhir) - n(hmAwal));
   const [y, m, d] = date.split("-").map(Number);
   const shift = y ? getShift(kru, y, m - 1, d) : "S";
@@ -74,25 +83,46 @@ export function OperationLog({
   const sum = useMemo(() => summarize(logs, key), [logs, key]);
   const pct = Math.min(100, (sum.hm / TARGET_HM) * 100);
 
-  const clear = useCallback(() => { setEditId(null); setHmAwal(""); setHmAkhir(""); setOt(""); setCatatan(""); setDate(todayStr()); }, []);
+  const clear = useCallback(() => {
+    setEditId(null);
+    setHmAwal("");
+    setHmAkhir("");
+    setOt("");
+    setCatatan("");
+    setDate(todayStr());
+  }, []);
 
   const save = () => {
     if (!date || !hmAkhir) return;
-    const entry: LogEntry = { id: editId ?? Date.now(), date, unit, hmAwal: n(hmAwal), hmAkhir: n(hmAkhir), ot: n(ot), catatan: catatan.trim() || undefined };
+    const entry: LogEntry = {
+      id: editId ?? Date.now(),
+      date,
+      unit,
+      hmAwal: n(hmAwal),
+      hmAkhir: n(hmAkhir),
+      ot: n(ot),
+      catatan: catatan.trim() || undefined,
+    };
     const next = editId ? logs.map((l) => (l.id === editId ? entry : l)) : [...logs, entry];
     setLogs(next.sort((a, b) => b.date.localeCompare(a.date)));
     clear();
   };
 
   const edit = useCallback((l: LogEntry) => {
-    setEditId(l.id); setDate(l.date); setUnit(l.unit);
-    setHmAwal(String(l.hmAwal)); setHmAkhir(String(l.hmAkhir)); setOt(l.ot ? String(l.ot) : ""); setCatatan(l.catatan || "");
+    setEditId(l.id);
+    setDate(l.date);
+    setUnit(l.unit);
+    setHmAwal(String(l.hmAwal));
+    setHmAkhir(String(l.hmAkhir));
+    setOt(l.ot ? String(l.ot) : "");
+    setCatatan(l.catatan || "");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   useEffect(() => {
     if (!editRequest) return;
-    const existing = editRequest.logId === null ? undefined : logs.find((log) => log.id === editRequest.logId);
+    const existing =
+      editRequest.logId === null ? undefined : logs.find((log) => log.id === editRequest.logId);
     if (existing) {
       edit(existing);
     } else {
@@ -109,23 +139,40 @@ export function OperationLog({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <ClipboardList className="h-5 w-5 text-primary" /> {editId ? "Edit Catatan" : "Catatan Harian"}
+            <ClipboardList className="h-5 w-5 text-primary" />{" "}
+            {editId ? "Edit Catatan" : "Catatan Harian"}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid grid-cols-2 gap-4">
           <div className="col-span-2 min-w-0 space-y-1.5">
-            <Label htmlFor="shift-date" className="text-xs text-muted-foreground">Tanggal Shift</Label>
+            <Label htmlFor="shift-date" className="text-xs text-muted-foreground">
+              Tanggal Shift
+            </Label>
             <div className="relative">
-              <DateInput id="shift-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="pr-36" />
+              <DateInput
+                id="shift-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="pr-36"
+              />
               <span className="pointer-events-none absolute right-9 top-1/2 flex -translate-y-1/2 items-center gap-1 rounded bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold text-primary">
-                {shift === "S" ? <Sun className="h-3 w-3" /> : shift === "M" ? <Moon className="h-3 w-3" /> : null}
+                {shift === "S" ? (
+                  <Sun className="h-3 w-3" />
+                ) : shift === "M" ? (
+                  <Moon className="h-3 w-3" />
+                ) : null}
                 {shift === "S" ? "Siang" : shift === "M" ? "Malam" : "OFF"} • Kru {kru}
               </span>
             </div>
           </div>
           <div className="col-span-2 space-y-1.5">
             <Label className="text-xs text-muted-foreground">No Unit</Label>
-            <Input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="misal HD-105" />
+            <Input
+              value={unit}
+              onChange={(e) => setUnit(e.target.value)}
+              placeholder="misal HD-105"
+            />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">HM Awal</Label>
@@ -133,7 +180,11 @@ export function OperationLog({
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">HM Akhir</Label>
-            <Input inputMode="decimal" value={hmAkhir} onChange={(e) => setHmAkhir(e.target.value)} />
+            <Input
+              inputMode="decimal"
+              value={hmAkhir}
+              onChange={(e) => setHmAkhir(e.target.value)}
+            />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">HM Hari Ini</Label>
@@ -147,11 +198,22 @@ export function OperationLog({
           </div>
           <div className="col-span-2 space-y-1.5">
             <Label className="text-xs text-muted-foreground">Catatan Shift</Label>
-            <Textarea rows={2} value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="misal: standby hujan 2 jam, breakdown, ganti unit…" />
+            <Textarea
+              rows={2}
+              value={catatan}
+              onChange={(e) => setCatatan(e.target.value)}
+              placeholder="misal: standby hujan 2 jam, breakdown, ganti unit…"
+            />
           </div>
           <div className="col-span-2 flex gap-2">
-            <Button className="flex-1" onClick={save}><Save className="mr-2 h-4 w-4" /> Simpan</Button>
-            {editId && <Button variant="outline" onClick={clear}><X className="h-4 w-4" /></Button>}
+            <Button className="flex-1" onClick={save}>
+              <Save className="mr-2 h-4 w-4" /> Simpan
+            </Button>
+            {editId && (
+              <Button variant="outline" onClick={clear}>
+                <X className="h-4 w-4" />
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -161,8 +223,20 @@ export function OperationLog({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="text-base">Akumulasi Bulan</CardTitle>
             <div className="flex w-full flex-nowrap items-center gap-2 sm:w-auto">
-              <DateInput type="month" className="w-44 min-w-0 flex-1 sm:flex-none" value={viewKey} onChange={(e) => setViewKey(e.target.value)} aria-label="Pilih bulan" />
-              <Button size="sm" variant="outline" className="shrink-0 whitespace-nowrap px-2 sm:px-3" disabled={!sum.list.length} onClick={() => exportOperationReport(logs, key, operator)}>
+              <DateInput
+                type="month"
+                className="w-44 min-w-0 flex-1 sm:flex-none"
+                value={viewKey}
+                onChange={(e) => setViewKey(e.target.value)}
+                aria-label="Pilih bulan"
+              />
+              <Button
+                size="sm"
+                variant="outline"
+                className="shrink-0 whitespace-nowrap px-2 sm:px-3"
+                disabled={!sum.list.length}
+                onClick={() => exportOperationReport(logs, key, operator)}
+              >
                 <FileDown className="h-4 w-4" />
                 <span className="sm:hidden">Unduh PDF</span>
                 <span className="hidden sm:inline">Download Rekap HM (PDF)</span>
@@ -173,35 +247,108 @@ export function OperationLog({
         <CardContent className="space-y-3 px-4">
           <div className="overflow-hidden rounded-md border bg-muted/20">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2">
-              <div className="text-xs text-muted-foreground">Total HM <strong className="ml-1 text-base font-bold tabular-nums text-primary">{sum.hm.toFixed(1)} HM</strong></div>
-              <div className="text-xs text-muted-foreground">Overtime <strong className="ml-1 text-base font-bold tabular-nums text-foreground">{sum.ot.toFixed(1)} Jam OT</strong></div>
+              <div className="text-xs text-muted-foreground">
+                Total HM{" "}
+                <strong className="ml-1 text-base font-bold tabular-nums text-primary">
+                  {sum.hm.toFixed(1)} HM
+                </strong>
+              </div>
+              <div className="text-xs text-muted-foreground">
+                Overtime{" "}
+                <strong className="ml-1 text-base font-bold tabular-nums text-foreground">
+                  {sum.ot.toFixed(1)} Jam OT
+                </strong>
+              </div>
               <p className="text-[11px] text-muted-foreground sm:ml-auto">
-                {sum.hm >= TARGET_HM ? `Target ${TARGET_HM} HM tercapai` : `Sisa ${(TARGET_HM - sum.hm).toFixed(1)} HM lagi`}
+                {sum.hm >= TARGET_HM
+                  ? `Target ${TARGET_HM} HM tercapai`
+                  : `Sisa ${(TARGET_HM - sum.hm).toFixed(1)} HM lagi`}
               </p>
             </div>
             <Progress value={pct} className="h-1.5 rounded-none" />
           </div>
-          <div className="overflow-x-auto rounded-md border" role="region" aria-label="Rekap logbook harian" tabIndex={0}>
+          <div
+            className="overflow-x-auto rounded-md border"
+            role="region"
+            aria-label="Rekap logbook harian"
+            tabIndex={0}
+          >
             <table className="logbook-table w-full min-w-[780px] border-collapse text-xs">
               <caption className="sr-only">Rekap HM dan overtime bulan {key}</caption>
               <thead className="bg-muted text-muted-foreground">
-                <tr>{["Tgl", "Unit", "HM Awal", "HM Akhir", "Total HM", "OT", "Catatan / Keterangan", "Aksi"].map((label) => <th key={label} scope="col" className={`px-2 py-2 font-semibold ${["HM Awal", "HM Akhir", "Total HM", "OT"].includes(label) ? "text-right" : label === "Tgl" || label === "Aksi" ? "text-center" : "text-left"}`}>{label}</th>)}</tr>
+                <tr>
+                  {[
+                    "Tgl",
+                    "Unit",
+                    "HM Awal",
+                    "HM Akhir",
+                    "Total HM",
+                    "OT",
+                    "Catatan / Keterangan",
+                    "Aksi",
+                  ].map((label) => (
+                    <th
+                      key={label}
+                      scope="col"
+                      className={`px-2 py-2 font-semibold ${["HM Awal", "HM Akhir", "Total HM", "OT"].includes(label) ? "text-right" : label === "Tgl" || label === "Aksi" ? "text-center" : "text-left"}`}
+                    >
+                      {label}
+                    </th>
+                  ))}
+                </tr>
               </thead>
               <tbody>
-                {sum.list.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">Belum ada catatan di bulan ini.</td></tr>}
+                {sum.list.length === 0 && (
+                  <tr>
+                    <td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">
+                      Belum ada catatan di bulan ini.
+                    </td>
+                  </tr>
+                )}
                 {sum.list.map((l) => (
                   <tr key={l.id} className="odd:bg-card even:bg-muted/30 hover:bg-accent/60">
-                    <td className="whitespace-nowrap px-2 py-1.5 text-center tabular-nums">{l.date.slice(8)}/{l.date.slice(5, 7)}</td>
-                    <td className="max-w-32 break-words px-2 py-1.5 font-medium">{l.unit || "-"}</td>
+                    <td className="whitespace-nowrap px-2 py-1.5 text-center tabular-nums">
+                      {l.date.slice(8)}/{l.date.slice(5, 7)}
+                    </td>
+                    <td className="max-w-32 break-words px-2 py-1.5 font-medium">
+                      {l.unit || "-"}
+                    </td>
                     <td className="px-2 py-1.5 text-right font-mono tabular-nums">{l.hmAwal}</td>
                     <td className="px-2 py-1.5 text-right font-mono tabular-nums">{l.hmAkhir}</td>
-                    <td className="px-2 py-1.5 text-right font-mono font-bold tabular-nums text-primary">{Math.max(0, l.hmAkhir - l.hmAwal).toFixed(1)}</td>
-                    <td className="px-2 py-1.5 text-right font-mono tabular-nums">{l.ot.toFixed(1)}</td>
-                    <td className="min-w-40 max-w-64 break-words px-2 py-1.5">{l.catatan || "-"}</td>
+                    <td className="px-2 py-1.5 text-right font-mono font-bold tabular-nums text-primary">
+                      {Math.max(0, l.hmAkhir - l.hmAwal).toFixed(1)}
+                    </td>
+                    <td className="px-2 py-1.5 text-right font-mono tabular-nums">
+                      {l.ot.toFixed(1)}
+                    </td>
+                    <td className="min-w-40 max-w-64 break-words px-2 py-1.5">
+                      {l.catatan || "-"}
+                    </td>
                     <td className="w-20 px-1 py-1">
                       <div className="flex justify-center">
-                        <Button size="icon" variant="ghost" className="h-8 w-8" title="Edit catatan" aria-label="Edit" onClick={() => edit(l)}><Pencil className="h-3.5 w-3.5" /></Button>
-                        <Button size="icon" variant="ghost" className="h-8 w-8" title="Hapus catatan" aria-label="Hapus" onClick={() => confirm("Hapus catatan ini?") && setLogs(logs.filter((x) => x.id !== l.id))}><Trash2 className="h-3.5 w-3.5" /></Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8"
+                          title="Edit catatan"
+                          aria-label="Edit"
+                          onClick={() => edit(l)}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="h-8 w-8"
+                          title="Hapus catatan"
+                          aria-label="Hapus"
+                          onClick={() =>
+                            confirm("Hapus catatan ini?") &&
+                            setLogs(logs.filter((x) => x.id !== l.id))
+                          }
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
                       </div>
                     </td>
                   </tr>

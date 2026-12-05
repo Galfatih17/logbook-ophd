@@ -16,8 +16,14 @@ export function DateInput({ className, onClick, onFocus, ...props }: ComponentPr
     <Input
       {...props}
       className={cn("date-picker-input min-w-0 max-w-full pr-3", className)}
-      onClick={(event) => { onClick?.(event); if (!event.defaultPrevented) openPicker(event.currentTarget); }}
-      onFocus={(event) => { onFocus?.(event); if (!event.defaultPrevented) openPicker(event.currentTarget); }}
+      onClick={(event) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) openPicker(event.currentTarget);
+      }}
+      onFocus={(event) => {
+        onFocus?.(event);
+        if (!event.defaultPrevented) openPicker(event.currentTarget);
+      }}
     />
   );
 }
