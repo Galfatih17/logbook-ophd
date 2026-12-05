@@ -133,7 +133,7 @@ function Index() {
     { id: "kal", label: "Kalender", icon: CalendarDays },
     { id: "gaji", label: "Estimasi", icon: Wallet },
     { id: "profil", label: "Profil", icon: UserRound },
-    { id: "portal", label: "A-SATU", icon: Globe },
+    { id: "portal", label: "Satu SIMS", icon: Globe },
   ];
 
   return (
