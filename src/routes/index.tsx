@@ -761,7 +761,9 @@ function RupiahInput({
         Rp
       </span>
       <Input
+        type="tel"
         inputMode="numeric"
+        pattern="[0-9]*"
         className="pl-9 tabular-nums"
         value={value ? Number(value).toLocaleString("id-ID") : ""}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
