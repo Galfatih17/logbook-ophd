@@ -169,11 +169,11 @@ function Index() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2"><Globe className="h-5 w-5 text-primary" />A-SATU SIMS</CardTitle>
-                <p className="text-sm text-muted-foreground">asatu.sims.co.id</p>
+                <p className="text-sm text-muted-foreground">asatu.ptsims.co.id</p>
               </CardHeader>
               <CardContent className="space-y-4">
                 <Button asChild size="lg" className="w-full">
-                  <a href="https://asatu.sims.co.id" target="_blank" rel="noopener noreferrer">
+                  <a href="https://asatu.ptsims.co.id" target="_blank" rel="noopener noreferrer">
                     <ExternalLink className="h-5 w-5" />Buka di browser HP
                   </a>
                 </Button>
