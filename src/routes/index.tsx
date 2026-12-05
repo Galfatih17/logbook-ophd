@@ -192,8 +192,8 @@ function Index() {
   ];
 
   return (
-    <div className="min-h-screen bg-background pb-24">
-      <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur">
+    <div className="app-shell bg-background">
+      <header className="fixed inset-x-0 top-0 z-40 border-b bg-card/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <HardHat className="h-5 w-5" />
@@ -215,480 +215,485 @@ function Index() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl space-y-6 px-4 py-6">
-        {tab === "op" && (
-          <OperationLog
-            logs={logs}
-            setLogs={setLogs}
-            kru={kru}
-            defaultUnit={form.unit}
-            operator={{ nama: form.nama, nik: form.nik, site: form.site, kru }}
-            editRequest={operationEditRequest}
-            onEditRequestHandled={clearOperationEditRequest}
-          />
-        )}
+      <main className="app-scroll h-full space-y-6 px-4 pb-28 pt-24">
+        <div className="mx-auto max-w-3xl space-y-6">
+          {tab === "op" && (
+            <OperationLog
+              logs={logs}
+              setLogs={setLogs}
+              kru={kru}
+              defaultUnit={form.unit}
+              operator={{ nama: form.nama, nik: form.nik, site: form.site, kru }}
+              editRequest={operationEditRequest}
+              onEditRequestHandled={clearOperationEditRequest}
+            />
+          )}
 
-        {tab === "kal" && (
-          <RosterCalendar
-            kru={kru}
-            setKru={(k) => set("kru")(String(k))}
-            cuti={cuti}
-            setCuti={setCuti}
-            logs={logs}
-            onEditOperation={openOperationEditor}
-          />
-        )}
+          {tab === "kal" && (
+            <RosterCalendar
+              kru={kru}
+              setKru={(k) => set("kru")(String(k))}
+              cuti={cuti}
+              setCuti={setCuti}
+              logs={logs}
+              onEditOperation={openOperationEditor}
+            />
+          )}
 
-        {tab === "profil" && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Profil Operator</CardTitle>
-              <p className="text-xs text-muted-foreground">Tersimpan otomatis di HP ini.</p>
-            </CardHeader>
-            <CardContent className="grid gap-4 sm:grid-cols-2">
-              <Field label="Nama">
-                <Input
-                  value={form.nama}
-                  onChange={(e) => set("nama")(e.target.value)}
-                  placeholder="Nama operator"
-                />
-              </Field>
-              <Field label="NIK / NIP">
-                <Input value={form.nik} onChange={(e) => set("nik")(e.target.value)} />
-              </Field>
-              <Field label="Site / Perusahaan">
-                <Input value={form.site} onChange={(e) => set("site")(e.target.value)} />
-              </Field>
-              <Field label="Unit Utama">
-                <Input
-                  value={form.unit}
-                  onChange={(e) => set("unit")(e.target.value)}
-                  placeholder="misal HD-105"
-                />
-              </Field>
-              <Field label="Kru Roster">
-                <Select value={String(kru)} onValueChange={set("kru")}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Array.from({ length: 28 }, (_, i) => i + 1).map((k) => (
-                      <SelectItem key={k} value={String(k)}>
-                        Kru {k}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Status PTKP">
-                <Select value={form.status} onValueChange={set("status")}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PTKP_STATUSES.map((s) => (
-                      <SelectItem key={s} value={s}>
-                        {s} — TER Kategori {kategoriTER(s)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
-              <Field label="Gaji Pokok / bulan">
-                <RupiahInput value={form.gajiPokok} onChange={set("gajiPokok")} />
-              </Field>
-              <Field label="Tunjangan Jabatan / bulan">
-                <RupiahInput value={form.tunjJabatan} onChange={set("tunjJabatan")} />
-              </Field>
-              <Field label="Tunjangan Tidak Tetap / hari">
-                <RupiahInput value={form.uangHadir} onChange={set("uangHadir")} />
-              </Field>
-            </CardContent>
-          </Card>
-        )}
-
-        {tab === "gaji" && (
-          <>
+          {tab === "profil" && (
             <Card>
               <CardHeader>
-                <CardTitle className="text-primary">I. Pendapatan 1: Upah dan Insentif</CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  Gaji pokok dan tunjangan jabatan dari Profil. Tunjangan tidak tetap = (Hadir +
-                  Cuti) × tarif per hari.
-                </p>
+                <CardTitle>Profil Operator</CardTitle>
+                <p className="text-xs text-muted-foreground">Tersimpan otomatis di HP ini.</p>
               </CardHeader>
               <CardContent className="grid gap-4 sm:grid-cols-2">
-                <div className="sm:col-span-2 space-y-2">
-                  <Label className="text-xs font-medium text-muted-foreground">
-                    ABSENSI (hari)
-                  </Label>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                    <Field label="Hadir (H)">
-                      <Input
-                        type="number"
-                        min="0"
-                        value={form.hadir}
-                        onChange={(e) => set("hadir")(e.target.value)}
-                      />
-                    </Field>
-                    <Field label="Cuti (CT)">
-                      <Input
-                        type="number"
-                        min="0"
-                        value={form.cuti}
-                        onChange={(e) => set("cuti")(e.target.value)}
-                      />
-                    </Field>
-                    <Field label="Off (OFF)">
-                      <Input
-                        type="number"
-                        min="0"
-                        value={form.off}
-                        onChange={(e) => set("off")(e.target.value)}
-                      />
-                    </Field>
-                    <Field label="Sakit (S1)">
-                      <Input
-                        type="number"
-                        min="0"
-                        value={form.sakitS1}
-                        onChange={(e) => set("sakitS1")(e.target.value)}
-                      />
-                    </Field>
-                    <Field label="Sakit lama (S2)">
-                      <Input
-                        type="number"
-                        min="0"
-                        value={form.sakitS2}
-                        onChange={(e) => set("sakitS2")(e.target.value)}
-                      />
-                    </Field>
-                    <Field label="Mangkir (M)">
-                      <Input
-                        type="number"
-                        min="0"
-                        value={form.mangkir}
-                        onChange={(e) => set("mangkir")(e.target.value)}
-                      />
-                    </Field>
-                    <Field label="Izin berupah (I1)">
-                      <Input
-                        type="number"
-                        min="0"
-                        value={form.izinBerupah}
-                        onChange={(e) => set("izinBerupah")(e.target.value)}
-                      />
-                    </Field>
-                    <Field label="Izin tanpa upah (I)">
-                      <Input
-                        type="number"
-                        min="0"
-                        value={form.izinTanpaUpah}
-                        onChange={(e) => set("izinTanpaUpah")(e.target.value)}
-                      />
-                    </Field>
-                    <Field label="Karantina (KR)">
-                      <Input
-                        type="number"
-                        min="0"
-                        value={form.karantina}
-                        onChange={(e) => set("karantina")(e.target.value)}
-                      />
-                    </Field>
-                    <Field label="Skorsing (SK)">
-                      <Input
-                        type="number"
-                        min="0"
-                        value={form.skorsing}
-                        onChange={(e) => set("skorsing")(e.target.value)}
-                      />
-                    </Field>
-                  </div>
-                  <Capsule
-                    label={`Isi dari roster: ${Math.max(0, rosterKerja - rosterCuti)} hadir + ${rosterCuti} cuti`}
-                    active={
-                      form.hadir === String(Math.max(0, rosterKerja - rosterCuti)) &&
-                      form.cuti === String(rosterCuti)
-                    }
-                    onClick={() => {
-                      set("hadir")(String(Math.max(0, rosterKerja - rosterCuti)));
-                      set("cuti")(String(rosterCuti));
-                    }}
-                  />
-                </div>
-                <Field label="Upah Kerja Lembur (jam)">
+                <Field label="Nama">
                   <Input
-                    type="number"
-                    min="0"
-                    value={form.jamOT}
-                    onChange={(e) => set("jamOT")(e.target.value)}
-                  />
-                  <Capsule
-                    label={`Akumulasi logbook: ${logSum.ot} jam`}
-                    active={form.jamOT !== "" && num(form.jamOT) === logSum.ot}
-                    onClick={() => set("jamOT")(String(logSum.ot))}
+                    value={form.nama}
+                    onChange={(e) => set("nama")(e.target.value)}
+                    placeholder="Nama operator"
                   />
                 </Field>
-                <Field label="Upah Kerja Holiday">
-                  <RupiahInput value={form.upahHoliday} onChange={set("upahHoliday")} />
+                <Field label="NIK / NIP">
+                  <Input value={form.nik} onChange={(e) => set("nik")(e.target.value)} />
                 </Field>
-                <Field label="Insentif Kehadiran">
-                  <RupiahInput value={form.insentifKehadiran} onChange={set("insentifKehadiran")} />
+                <Field label="Site / Perusahaan">
+                  <Input value={form.site} onChange={(e) => set("site")(e.target.value)} />
                 </Field>
-                <Field label="Insentif Safety">
-                  <RupiahInput value={form.insentifSafety} onChange={set("insentifSafety")} />
-                </Field>
-                <Field label="Insentif Kinerja">
-                  <RupiahInput value={form.insentifKinerja} onChange={set("insentifKinerja")} />
-                </Field>
-                <Field label="Insentif Best Operator / Pengawas">
-                  <RupiahInput
-                    value={form.insentifBestOperator}
-                    onChange={set("insentifBestOperator")}
+                <Field label="Unit Utama">
+                  <Input
+                    value={form.unit}
+                    onChange={(e) => set("unit")(e.target.value)}
+                    placeholder="misal HD-105"
                   />
                 </Field>
-                <Field label="Insentif Loading Lumpur">
-                  <RupiahInput
-                    value={form.insentifLoadingLumpur}
-                    onChange={set("insentifLoadingLumpur")}
-                  />
+                <Field label="Kru Roster">
+                  <Select value={String(kru)} onValueChange={set("kru")}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: 28 }, (_, i) => i + 1).map((k) => (
+                        <SelectItem key={k} value={String(k)}>
+                          Kru {k}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </Field>
-                <Field label="Adjustment">
-                  <RupiahInput value={form.adjustment} onChange={set("adjustment")} />
+                <Field label="Status PTKP">
+                  <Select value={form.status} onValueChange={set("status")}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PTKP_STATUSES.map((s) => (
+                        <SelectItem key={s} value={s}>
+                          {s} — TER Kategori {kategoriTER(s)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+                <Field label="Gaji Pokok / bulan">
+                  <RupiahInput value={form.gajiPokok} onChange={set("gajiPokok")} />
+                </Field>
+                <Field label="Tunjangan Jabatan / bulan">
+                  <RupiahInput value={form.tunjJabatan} onChange={set("tunjJabatan")} />
+                </Field>
+                <Field label="Tunjangan Tidak Tetap / hari">
+                  <RupiahInput value={form.uangHadir} onChange={set("uangHadir")} />
                 </Field>
               </CardContent>
             </Card>
+          )}
 
-            <Card>
-              <CardHeader>
-                <CardTitle>II. Pendapatan 2: Natura dan Iuran Perusahaan</CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  Iuran JKK 1,74%, JKM 0,3%, dan BPJS Kesehatan 4% dihitung otomatis dari gaji
-                  pokok.
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="rounded-md border bg-muted/40 p-3 text-sm">
-                  <Row
-                    label="BPJS TK (JKK) dari Perusahaan"
-                    value={formatRupiah(preview.income2Lines[0].value)}
-                  />
-                  <Row
-                    label="BPJS TK (JKM) dari Perusahaan"
-                    value={formatRupiah(preview.income2Lines[1].value)}
-                  />
-                  <Row
-                    label="BPJS Kesehatan dari Perusahaan"
-                    value={formatRupiah(preview.income2Lines[2].value)}
-                  />
-                </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Field label="Premi Inhealth dari Perusahaan (Natura)">
-                    <RupiahInput value={form.premiInhealth} onChange={set("premiInhealth")} />
-                  </Field>
-                  <Field label="Klaim Inhealth (Natura)">
-                    <RupiahInput value={form.klaimInhealth} onChange={set("klaimInhealth")} />
-                  </Field>
-                  <Field label="Tunjangan Rawat Inap (Natura)">
-                    <RupiahInput value={form.tunjRawatInap} onChange={set("tunjRawatInap")} />
-                  </Field>
-                  <Field label="Tunjangan Rawat Jalan (Natura)">
-                    <RupiahInput value={form.tunjRawatJalan} onChange={set("tunjRawatJalan")} />
-                  </Field>
-                </div>
-                <p className="text-[11px] text-muted-foreground">
-                  Pajak natura dan gross-up mengikuti tarif 15% pada spreadsheet. Komponen non-tunai
-                  ikut masuk bruto, lalu di-offset pada potongan.
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>III. Pendapatan 3: Bantuan dan Bonus</CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  Bantuan cuti dan bantuan perusahaan diisi sebagai nilai bersih; komponen lain
-                  diisi bruto.
-                </p>
-              </CardHeader>
-              <CardContent className="grid gap-4 sm:grid-cols-2">
-                <Field label="Bantuan Uang Cuti (nilai bersih)">
-                  <RupiahInput value={form.bantuanCutiNet} onChange={set("bantuanCutiNet")} />
-                </Field>
-                <Field label="Bantuan Perusahaan (nilai bersih)">
-                  <RupiahInput
-                    value={form.bantuanPerusahaanNet}
-                    onChange={set("bantuanPerusahaanNet")}
-                  />
-                </Field>
-                <Field label="Bantuan Perumahan (bruto)">
-                  <RupiahInput value={form.bantuanPerumahan} onChange={set("bantuanPerumahan")} />
-                </Field>
-                <Field label="Bonus Harmoni (bruto)">
-                  <RupiahInput value={form.bonusHarmoni} onChange={set("bonusHarmoni")} />
-                </Field>
-                <Field label="Bonus Produksi (bruto)">
-                  <RupiahInput value={form.bonusProduksi} onChange={set("bonusProduksi")} />
-                </Field>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-destructive">IV. Potongan</CardTitle>
-              </CardHeader>
-              <CardContent className="grid gap-4 sm:grid-cols-2">
-                <p className="sm:col-span-2 text-xs text-muted-foreground">
-                  Iuran karyawan otomatis mengikuti rumus spreadsheet dari gaji pokok; isi nilai
-                  jika ingin mengganti nilai otomatis.
-                </p>
-                <Field label="BPJS Kesehatan (1%)">
-                  <RupiahInput
-                    value={form.bpjsKes}
-                    onChange={set("bpjsKes")}
-                    placeholder={autoBpjs.kesehatan.toLocaleString("id-ID")}
-                  />
-                </Field>
-                <Field label="BPJS TK / JHT (2%)">
-                  <RupiahInput
-                    value={form.bpjsTk}
-                    onChange={set("bpjsTk")}
-                    placeholder={autoBpjs.tenagaKerja.toLocaleString("id-ID")}
-                  />
-                </Field>
-                <Field label="BPJS JP (1%)">
-                  <RupiahInput
-                    value={form.bpjsJp}
-                    onChange={set("bpjsJp")}
-                    placeholder={autoBpjs.pensiun.toLocaleString("id-ID")}
-                  />
-                </Field>
-                <Field label="Iuran DPLK AIA">
-                  <RupiahInput value={form.dplk} onChange={set("dplk")} />
-                </Field>
-                <Field label="Iuran Dana Pensiun">
-                  <RupiahInput value={form.danaPensiun} onChange={set("danaPensiun")} />
-                </Field>
-                <Field label="Iuran Anggota Serikat">
-                  <RupiahInput value={form.serikat} onChange={set("serikat")} />
-                </Field>
-                <Field label="Angsuran Pinjaman Perusahaan">
-                  <RupiahInput
-                    value={form.pinjamanPerusahaan}
-                    onChange={set("pinjamanPerusahaan")}
-                  />
-                </Field>
-                <Field label="Tagihan Minimarket">
-                  <RupiahInput value={form.minimarket} onChange={set("minimarket")} />
-                </Field>
-                <Field label="Tagihan Catering Mess">
-                  <RupiahInput value={form.cateringMess} onChange={set("cateringMess")} />
-                </Field>
-                <Field label="Infaq">
-                  <RupiahInput value={form.infaq} onChange={set("infaq")} />
-                </Field>
-                <Field label="Sumbangan Sukarela">
-                  <RupiahInput value={form.sumbangan} onChange={set("sumbangan")} />
-                </Field>
-                <Field label="Pengobatan tidak ditanggung Inhealth">
-                  <RupiahInput
-                    value={form.pengobatanTakDitanggung}
-                    onChange={set("pengobatanTakDitanggung")}
-                  />
-                </Field>
-                <Field label="Potongan lainnya">
-                  <RupiahInput value={form.potonganLain} onChange={set("potonganLain")} />
-                </Field>
-                <div className="sm:col-span-2 space-y-1.5">
-                  <Label className="text-xs font-medium text-muted-foreground">
-                    PPh 21 TER Bulanan
-                  </Label>
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 p-3 text-sm">
-                    <Badge variant="secondary">
-                      {form.status} • Kategori {preview.ter.kategori} • Tarif {preview.ter.tarif}%
-                    </Badge>
-                    <span className="font-semibold tabular-nums">
-                      Total TER: {formatRupiah(preview.pph21TerTotal)}
-                    </span>
-                  </div>
-                  <p className="text-[11px] italic text-muted-foreground">
-                    Potongan PPh dari upah setelah dikurangi pajak yang dicatat terpisah:{" "}
-                    {formatRupiah(preview.pph21PotonganUtama)}.
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>V. Penggantian Biaya</CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  Ditambahkan setelah pendapatan bersih, sesuai spreadsheet.
-                </p>
-              </CardHeader>
-              <CardContent className="grid gap-4 sm:grid-cols-2">
-                <Field label="Klaim biaya pengobatan (JPK)">
-                  <RupiahInput value={form.klaimJPK} onChange={set("klaimJPK")} />
-                </Field>
-                <Field label="Penggantian biaya tiket pesawat">
-                  <RupiahInput value={form.tiket} onChange={set("tiket")} />
-                </Field>
-              </CardContent>
-            </Card>
-
-            <div className="flex gap-3">
-              <Button size="lg" onClick={handleHitung} className="flex-1">
-                <Calculator className="mr-2 h-5 w-5" /> Hitung Gaji
-              </Button>
-              <Button size="lg" variant="outline" onClick={resetBulanan}>
-                <RotateCcw className="mr-2 h-5 w-5" /> Reset Bulanan
-              </Button>
-            </div>
-
-            {result && <SlipGaji result={result} onExportPDF={handleExportPDF} />}
-
-            {history.length > 0 && (
+          {tab === "gaji" && (
+            <>
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <History className="h-5 w-5 text-primary" /> Riwayat Estimasi
-                  </CardTitle>
+                  <CardTitle className="text-primary">I. Pendapatan 1: Upah dan Insentif</CardTitle>
+                  <p className="text-xs text-muted-foreground">
+                    Gaji pokok dan tunjangan jabatan dari Profil. Tunjangan tidak tetap = (Hadir +
+                    Cuti) × tarif per hari.
+                  </p>
                 </CardHeader>
-                <CardContent className="space-y-2">
-                  {history.map((h, i) => (
-                    <div
-                      key={h.at}
-                      className="flex items-center justify-between rounded-md border p-2 text-sm"
-                    >
-                      <div>
-                        <div className="font-medium">{h.bulan}</div>
-                        <div className="text-xs text-muted-foreground">
-                          Bruto {formatRupiah(h.gross)}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold tabular-nums text-primary">
-                          {formatRupiah(h.takeHome)}
-                        </span>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          aria-label="Hapus"
-                          onClick={() => saveHistory(history.filter((_, j) => j !== i))}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
+                <CardContent className="grid gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2 space-y-2">
+                    <Label className="text-xs font-medium text-muted-foreground">
+                      ABSENSI (hari)
+                    </Label>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                      <Field label="Hadir (H)">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={form.hadir}
+                          onChange={(e) => set("hadir")(e.target.value)}
+                        />
+                      </Field>
+                      <Field label="Cuti (CT)">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={form.cuti}
+                          onChange={(e) => set("cuti")(e.target.value)}
+                        />
+                      </Field>
+                      <Field label="Off (OFF)">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={form.off}
+                          onChange={(e) => set("off")(e.target.value)}
+                        />
+                      </Field>
+                      <Field label="Sakit (S1)">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={form.sakitS1}
+                          onChange={(e) => set("sakitS1")(e.target.value)}
+                        />
+                      </Field>
+                      <Field label="Sakit lama (S2)">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={form.sakitS2}
+                          onChange={(e) => set("sakitS2")(e.target.value)}
+                        />
+                      </Field>
+                      <Field label="Mangkir (M)">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={form.mangkir}
+                          onChange={(e) => set("mangkir")(e.target.value)}
+                        />
+                      </Field>
+                      <Field label="Izin berupah (I1)">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={form.izinBerupah}
+                          onChange={(e) => set("izinBerupah")(e.target.value)}
+                        />
+                      </Field>
+                      <Field label="Izin tanpa upah (I)">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={form.izinTanpaUpah}
+                          onChange={(e) => set("izinTanpaUpah")(e.target.value)}
+                        />
+                      </Field>
+                      <Field label="Karantina (KR)">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={form.karantina}
+                          onChange={(e) => set("karantina")(e.target.value)}
+                        />
+                      </Field>
+                      <Field label="Skorsing (SK)">
+                        <Input
+                          type="number"
+                          min="0"
+                          value={form.skorsing}
+                          onChange={(e) => set("skorsing")(e.target.value)}
+                        />
+                      </Field>
                     </div>
-                  ))}
+                    <Capsule
+                      label={`Isi dari roster: ${Math.max(0, rosterKerja - rosterCuti)} hadir + ${rosterCuti} cuti`}
+                      active={
+                        form.hadir === String(Math.max(0, rosterKerja - rosterCuti)) &&
+                        form.cuti === String(rosterCuti)
+                      }
+                      onClick={() => {
+                        set("hadir")(String(Math.max(0, rosterKerja - rosterCuti)));
+                        set("cuti")(String(rosterCuti));
+                      }}
+                    />
+                  </div>
+                  <Field label="Upah Kerja Lembur (jam)">
+                    <Input
+                      type="number"
+                      min="0"
+                      value={form.jamOT}
+                      onChange={(e) => set("jamOT")(e.target.value)}
+                    />
+                    <Capsule
+                      label={`Akumulasi logbook: ${logSum.ot} jam`}
+                      active={form.jamOT !== "" && num(form.jamOT) === logSum.ot}
+                      onClick={() => set("jamOT")(String(logSum.ot))}
+                    />
+                  </Field>
+                  <Field label="Upah Kerja Holiday">
+                    <RupiahInput value={form.upahHoliday} onChange={set("upahHoliday")} />
+                  </Field>
+                  <Field label="Insentif Kehadiran">
+                    <RupiahInput
+                      value={form.insentifKehadiran}
+                      onChange={set("insentifKehadiran")}
+                    />
+                  </Field>
+                  <Field label="Insentif Safety">
+                    <RupiahInput value={form.insentifSafety} onChange={set("insentifSafety")} />
+                  </Field>
+                  <Field label="Insentif Kinerja">
+                    <RupiahInput value={form.insentifKinerja} onChange={set("insentifKinerja")} />
+                  </Field>
+                  <Field label="Insentif Best Operator / Pengawas">
+                    <RupiahInput
+                      value={form.insentifBestOperator}
+                      onChange={set("insentifBestOperator")}
+                    />
+                  </Field>
+                  <Field label="Insentif Loading Lumpur">
+                    <RupiahInput
+                      value={form.insentifLoadingLumpur}
+                      onChange={set("insentifLoadingLumpur")}
+                    />
+                  </Field>
+                  <Field label="Adjustment">
+                    <RupiahInput value={form.adjustment} onChange={set("adjustment")} />
+                  </Field>
                 </CardContent>
               </Card>
-            )}
-          </>
-        )}
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>II. Pendapatan 2: Natura dan Iuran Perusahaan</CardTitle>
+                  <p className="text-xs text-muted-foreground">
+                    Iuran JKK 1,74%, JKM 0,3%, dan BPJS Kesehatan 4% dihitung otomatis dari gaji
+                    pokok.
+                  </p>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="rounded-md border bg-muted/40 p-3 text-sm">
+                    <Row
+                      label="BPJS TK (JKK) dari Perusahaan"
+                      value={formatRupiah(preview.income2Lines[0].value)}
+                    />
+                    <Row
+                      label="BPJS TK (JKM) dari Perusahaan"
+                      value={formatRupiah(preview.income2Lines[1].value)}
+                    />
+                    <Row
+                      label="BPJS Kesehatan dari Perusahaan"
+                      value={formatRupiah(preview.income2Lines[2].value)}
+                    />
+                  </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Field label="Premi Inhealth dari Perusahaan (Natura)">
+                      <RupiahInput value={form.premiInhealth} onChange={set("premiInhealth")} />
+                    </Field>
+                    <Field label="Klaim Inhealth (Natura)">
+                      <RupiahInput value={form.klaimInhealth} onChange={set("klaimInhealth")} />
+                    </Field>
+                    <Field label="Tunjangan Rawat Inap (Natura)">
+                      <RupiahInput value={form.tunjRawatInap} onChange={set("tunjRawatInap")} />
+                    </Field>
+                    <Field label="Tunjangan Rawat Jalan (Natura)">
+                      <RupiahInput value={form.tunjRawatJalan} onChange={set("tunjRawatJalan")} />
+                    </Field>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    Pajak natura dan gross-up mengikuti tarif 15% pada spreadsheet. Komponen
+                    non-tunai ikut masuk bruto, lalu di-offset pada potongan.
+                  </p>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>III. Pendapatan 3: Bantuan dan Bonus</CardTitle>
+                  <p className="text-xs text-muted-foreground">
+                    Bantuan cuti dan bantuan perusahaan diisi sebagai nilai bersih; komponen lain
+                    diisi bruto.
+                  </p>
+                </CardHeader>
+                <CardContent className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Bantuan Uang Cuti (nilai bersih)">
+                    <RupiahInput value={form.bantuanCutiNet} onChange={set("bantuanCutiNet")} />
+                  </Field>
+                  <Field label="Bantuan Perusahaan (nilai bersih)">
+                    <RupiahInput
+                      value={form.bantuanPerusahaanNet}
+                      onChange={set("bantuanPerusahaanNet")}
+                    />
+                  </Field>
+                  <Field label="Bantuan Perumahan (bruto)">
+                    <RupiahInput value={form.bantuanPerumahan} onChange={set("bantuanPerumahan")} />
+                  </Field>
+                  <Field label="Bonus Harmoni (bruto)">
+                    <RupiahInput value={form.bonusHarmoni} onChange={set("bonusHarmoni")} />
+                  </Field>
+                  <Field label="Bonus Produksi (bruto)">
+                    <RupiahInput value={form.bonusProduksi} onChange={set("bonusProduksi")} />
+                  </Field>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-destructive">IV. Potongan</CardTitle>
+                </CardHeader>
+                <CardContent className="grid gap-4 sm:grid-cols-2">
+                  <p className="sm:col-span-2 text-xs text-muted-foreground">
+                    Iuran karyawan otomatis mengikuti rumus spreadsheet dari gaji pokok; isi nilai
+                    jika ingin mengganti nilai otomatis.
+                  </p>
+                  <Field label="BPJS Kesehatan (1%)">
+                    <RupiahInput
+                      value={form.bpjsKes}
+                      onChange={set("bpjsKes")}
+                      placeholder={autoBpjs.kesehatan.toLocaleString("id-ID")}
+                    />
+                  </Field>
+                  <Field label="BPJS TK / JHT (2%)">
+                    <RupiahInput
+                      value={form.bpjsTk}
+                      onChange={set("bpjsTk")}
+                      placeholder={autoBpjs.tenagaKerja.toLocaleString("id-ID")}
+                    />
+                  </Field>
+                  <Field label="BPJS JP (1%)">
+                    <RupiahInput
+                      value={form.bpjsJp}
+                      onChange={set("bpjsJp")}
+                      placeholder={autoBpjs.pensiun.toLocaleString("id-ID")}
+                    />
+                  </Field>
+                  <Field label="Iuran DPLK AIA">
+                    <RupiahInput value={form.dplk} onChange={set("dplk")} />
+                  </Field>
+                  <Field label="Iuran Dana Pensiun">
+                    <RupiahInput value={form.danaPensiun} onChange={set("danaPensiun")} />
+                  </Field>
+                  <Field label="Iuran Anggota Serikat">
+                    <RupiahInput value={form.serikat} onChange={set("serikat")} />
+                  </Field>
+                  <Field label="Angsuran Pinjaman Perusahaan">
+                    <RupiahInput
+                      value={form.pinjamanPerusahaan}
+                      onChange={set("pinjamanPerusahaan")}
+                    />
+                  </Field>
+                  <Field label="Tagihan Minimarket">
+                    <RupiahInput value={form.minimarket} onChange={set("minimarket")} />
+                  </Field>
+                  <Field label="Tagihan Catering Mess">
+                    <RupiahInput value={form.cateringMess} onChange={set("cateringMess")} />
+                  </Field>
+                  <Field label="Infaq">
+                    <RupiahInput value={form.infaq} onChange={set("infaq")} />
+                  </Field>
+                  <Field label="Sumbangan Sukarela">
+                    <RupiahInput value={form.sumbangan} onChange={set("sumbangan")} />
+                  </Field>
+                  <Field label="Pengobatan tidak ditanggung Inhealth">
+                    <RupiahInput
+                      value={form.pengobatanTakDitanggung}
+                      onChange={set("pengobatanTakDitanggung")}
+                    />
+                  </Field>
+                  <Field label="Potongan lainnya">
+                    <RupiahInput value={form.potonganLain} onChange={set("potonganLain")} />
+                  </Field>
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <Label className="text-xs font-medium text-muted-foreground">
+                      PPh 21 TER Bulanan
+                    </Label>
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border bg-muted/40 p-3 text-sm">
+                      <Badge variant="secondary">
+                        {form.status} • Kategori {preview.ter.kategori} • Tarif {preview.ter.tarif}%
+                      </Badge>
+                      <span className="font-semibold tabular-nums">
+                        Total TER: {formatRupiah(preview.pph21TerTotal)}
+                      </span>
+                    </div>
+                    <p className="text-[11px] italic text-muted-foreground">
+                      Potongan PPh dari upah setelah dikurangi pajak yang dicatat terpisah:{" "}
+                      {formatRupiah(preview.pph21PotonganUtama)}.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>V. Penggantian Biaya</CardTitle>
+                  <p className="text-xs text-muted-foreground">
+                    Ditambahkan setelah pendapatan bersih, sesuai spreadsheet.
+                  </p>
+                </CardHeader>
+                <CardContent className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Klaim biaya pengobatan (JPK)">
+                    <RupiahInput value={form.klaimJPK} onChange={set("klaimJPK")} />
+                  </Field>
+                  <Field label="Penggantian biaya tiket pesawat">
+                    <RupiahInput value={form.tiket} onChange={set("tiket")} />
+                  </Field>
+                </CardContent>
+              </Card>
+
+              <div className="flex gap-3">
+                <Button size="lg" onClick={handleHitung} className="flex-1">
+                  <Calculator className="mr-2 h-5 w-5" /> Hitung Gaji
+                </Button>
+                <Button size="lg" variant="outline" onClick={resetBulanan}>
+                  <RotateCcw className="mr-2 h-5 w-5" /> Reset Bulanan
+                </Button>
+              </div>
+
+              {result && <SlipGaji result={result} onExportPDF={handleExportPDF} />}
+
+              {history.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <History className="h-5 w-5 text-primary" /> Riwayat Estimasi
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {history.map((h, i) => (
+                      <div
+                        key={h.at}
+                        className="flex items-center justify-between rounded-md border p-2 text-sm"
+                      >
+                        <div>
+                          <div className="font-medium">{h.bulan}</div>
+                          <div className="text-xs text-muted-foreground">
+                            Bruto {formatRupiah(h.gross)}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold tabular-nums text-primary">
+                            {formatRupiah(h.takeHome)}
+                          </span>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label="Hapus"
+                            onClick={() => saveHistory(history.filter((_, j) => j !== i))}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
+              )}
+            </>
+          )}
+        </div>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 backdrop-blur">
+      <nav className="fixed inset-x-0 bottom-0 z-50 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
         <div className="mx-auto grid max-w-3xl grid-cols-4">
           {tabs.map((t) => {
             return (
