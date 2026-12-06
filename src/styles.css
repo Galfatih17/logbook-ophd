@@ -116,7 +116,8 @@
 
 .app-scroll {
   overflow-y: auto;
-  overscroll-behavior-y: auto;
+  background-color: var(--color-background);
+  overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 }
 
