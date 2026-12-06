@@ -83,7 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
-      { name: "theme-color", content: "#b45a1e" },
+      { name: "theme-color", content: "#202938" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
       { name: "apple-mobile-web-app-title", content: "Logbook Op HD" },
@@ -121,14 +121,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(() => {
-              try {
-                document.documentElement.classList.toggle(
-                  "dark",
-                  localStorage.getItem("gaji-dark") === "1",
-                );
-              } catch {}
-            })();`,
+            __html: `document.documentElement.classList.add("dark");`,
           }}
         />
         <style
@@ -136,12 +129,9 @@ function RootShell({ children }: { children: React.ReactNode }) {
             __html: `html, body {
               margin: 0;
               min-height: 100%;
-              background: #fbf8f0;
-              color: #30251c;
-            }
-            html.dark, html.dark body {
               background: #202938;
               color: #f5f7fa;
+              color-scheme: dark;
             }`,
           }}
         />

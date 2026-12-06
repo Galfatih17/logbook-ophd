@@ -20,8 +20,6 @@ import {
   RotateCcw,
   History,
   Trash2,
-  SunMedium,
-  MoonStar,
   ClipboardList,
   CalendarDays,
   Wallet,
@@ -93,7 +91,6 @@ function Index() {
   const [cuti, setCutiState] = useState<Cuti[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
-  const [dark, setDark] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
 
@@ -115,7 +112,6 @@ function Index() {
       setLogsState(JSON.parse(localStorage.getItem("op-log") || "[]"));
       setCutiState(JSON.parse(localStorage.getItem("cuti-list") || "[]"));
       setHistory(JSON.parse(localStorage.getItem("gaji-riwayat") || "[]"));
-      setDark(localStorage.getItem("gaji-dark") === "1");
     } catch {
       /* ignore */
     }
@@ -126,11 +122,6 @@ function Index() {
   useEffect(() => {
     if (loaded) localStorage.setItem("gaji-profil", JSON.stringify(form));
   }, [form, loaded]);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-    if (loaded) localStorage.setItem("gaji-dark", dark ? "1" : "0");
-  }, [dark, loaded]);
 
   const setLogs = (l: LogEntry[]) => {
     setLogsState(l);
@@ -214,14 +205,6 @@ function Index() {
               {form.nama ? `${form.nama} • ` : ""}Kru {kru}
             </p>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Mode gelap"
-            onClick={() => setDark(!dark)}
-          >
-            {dark ? <SunMedium className="h-5 w-5" /> : <MoonStar className="h-5 w-5" />}
-          </Button>
         </div>
       </header>
 
