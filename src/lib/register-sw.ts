@@ -1,6 +1,15 @@
 // Single guarded registrar for the offline service worker.
 export async function registerServiceWorker() {
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+  if (import.meta.env.CAPACITOR) {
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.allSettled(regs.map((registration) => registration.unregister()));
+    } catch {
+      // Native APKs must always use the bundled web assets, not a stale SW cache.
+    }
+    return;
+  }
   const host = window.location.hostname.toLowerCase();
   const firstLabel = host.split(".")[0] ?? "";
   const inIframe = (() => {
