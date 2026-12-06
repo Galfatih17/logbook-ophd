@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -73,8 +73,6 @@ export function OperationLog({
   const [ot, setOt] = useState("");
   const [keyboardTarget, setKeyboardTarget] = useState<KeyboardTarget | null>(null);
   const [keyboardMode, setKeyboardMode] = useState<KeyboardMode>("numeric");
-  const [keyboardOffset, setKeyboardOffset] = useState({ x: 0, y: 0 });
-  const dragStart = useRef<{ x: number; y: number } | null>(null);
   const [catatan, setCatatan] = useState("");
   const [viewKey, setViewKey] = useState(monthKey());
 
@@ -439,47 +437,24 @@ export function OperationLog({
         </CardContent>
       </Card>
       {keyboardTarget && (
-        <div
-          className="fixed bottom-3 left-1/2 z-50 max-h-[75vh] w-[min(96vw,420px)] -translate-x-1/2 overflow-y-auto rounded-xl border bg-card p-2 shadow-2xl"
-          style={{
-            transform: `translate(calc(-50% + ${keyboardOffset.x}px), ${keyboardOffset.y}px)`,
-          }}
-          role="dialog"
-          aria-label="Keyboard internal"
-        >
+        <div className="fixed inset-x-0 bottom-3 z-50 flex justify-center px-2">
           <div
-            className="mb-2 flex cursor-move touch-none items-center justify-between rounded-lg bg-muted px-2 py-1.5 text-xs"
-            onPointerDown={(event) => {
-              event.currentTarget.setPointerCapture(event.pointerId);
-              dragStart.current = {
-                x: event.clientX - keyboardOffset.x,
-                y: event.clientY - keyboardOffset.y,
-              };
-            }}
-            onPointerMove={(event) => {
-              if (!dragStart.current) return;
-              setKeyboardOffset({
-                x: event.clientX - dragStart.current.x,
-                y: event.clientY - dragStart.current.y,
-              });
-            }}
-            onPointerUp={() => {
-              dragStart.current = null;
-            }}
-            onPointerCancel={() => {
-              dragStart.current = null;
-            }}
+            className="max-h-[75vh] w-full max-w-[420px] overflow-y-auto rounded-xl border bg-card p-2 shadow-2xl"
+            role="dialog"
+            aria-label="Keyboard internal"
           >
-            <span className="font-semibold">Keyboard Internal • Geser di sini</span>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="h-6 px-2 text-xs"
-              onClick={() => setKeyboardTarget(null)}
-            >
-              Tutup
-            </Button>
+            <div className="mb-2 flex items-center justify-between rounded-lg bg-muted px-2 py-1.5 text-xs">
+              <span className="font-semibold">Keyboard Internal</span>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                className="h-6 px-2 text-xs"
+                onClick={() => setKeyboardTarget(null)}
+              >
+                Tutup
+              </Button>
+            </div>
           </div>
           <div className="mb-2 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
             <Button
