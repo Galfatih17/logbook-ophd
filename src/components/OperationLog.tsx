@@ -27,6 +27,8 @@ export type OperationLogEditRequest = {
   logId: number | null;
 };
 
+type NumericField = "hmAwal" | "hmAkhir" | "ot";
+
 export function monthKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
@@ -68,6 +70,7 @@ export function OperationLog({
   const [hmAwal, setHmAwal] = useState("");
   const [hmAkhir, setHmAkhir] = useState("");
   const [ot, setOt] = useState("");
+  const [activeNumericField, setActiveNumericField] = useState<NumericField | null>(null);
   const [catatan, setCatatan] = useState("");
   const [viewKey, setViewKey] = useState(monthKey());
 
@@ -76,6 +79,31 @@ export function OperationLog({
     return isFinite(x) ? x : 0;
   };
   const hmHari = Math.max(0, n(hmAkhir) - n(hmAwal));
+
+  const activeNumericValue =
+    activeNumericField === "hmAwal"
+      ? hmAwal
+      : activeNumericField === "hmAkhir"
+        ? hmAkhir
+        : activeNumericField === "ot"
+          ? ot
+          : "";
+
+  const setActiveNumericValue = (value: string) => {
+    if (activeNumericField === "hmAwal") setHmAwal(value);
+    if (activeNumericField === "hmAkhir") setHmAkhir(value);
+    if (activeNumericField === "ot") setOt(value);
+  };
+
+  const pressNumericKey = (key: string) => {
+    if (!activeNumericField) return;
+    if (key === "⌫") {
+      setActiveNumericValue(activeNumericValue.slice(0, -1));
+      return;
+    }
+    if ((key === "." || key === ",") && /[.,]/.test(activeNumericValue)) return;
+    setActiveNumericValue(activeNumericValue + key);
+  };
   const [y, m, d] = date.split("-").map(Number);
   const shift = y ? getShift(kru, y, m - 1, d) : "S";
 
@@ -178,18 +206,22 @@ export function OperationLog({
             <Label className="text-xs text-muted-foreground">HM Awal</Label>
             <Input
               type="text"
-              inputMode="decimal"
+              inputMode="none"
+              readOnly
               value={hmAwal}
-              onChange={(e) => setHmAwal(e.target.value)}
+              onFocus={() => setActiveNumericField("hmAwal")}
+              onClick={() => setActiveNumericField("hmAwal")}
             />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">HM Akhir</Label>
             <Input
               type="text"
-              inputMode="decimal"
+              inputMode="none"
+              readOnly
               value={hmAkhir}
-              onChange={(e) => setHmAkhir(e.target.value)}
+              onFocus={() => setActiveNumericField("hmAkhir")}
+              onClick={() => setActiveNumericField("hmAkhir")}
             />
           </div>
           <div className="space-y-1.5">
@@ -202,11 +234,50 @@ export function OperationLog({
             <Label className="text-xs text-muted-foreground">Overtime Hari Ini (jam)</Label>
             <Input
               type="text"
-              inputMode="decimal"
+              inputMode="none"
+              readOnly
               value={ot}
-              onChange={(e) => setOt(e.target.value)}
+              onFocus={() => setActiveNumericField("ot")}
+              onClick={() => setActiveNumericField("ot")}
             />
           </div>
+          {activeNumericField && (
+            <div className="col-span-2 rounded-lg border bg-muted/30 p-2" aria-label="Keypad angka">
+              <div className="mb-2 flex items-center justify-between px-1 text-xs text-muted-foreground">
+                <span>Keypad angka</span>
+                <strong className="font-mono text-foreground">{activeNumericValue || "0"}</strong>
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", ","].map((key) => (
+                  <Button
+                    key={key}
+                    type="button"
+                    variant="outline"
+                    className="h-10 bg-background text-base"
+                    onClick={() => pressNumericKey(key)}
+                  >
+                    {key}
+                  </Button>
+                ))}
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="col-span-2 h-10 text-base"
+                  onClick={() => pressNumericKey("⌫")}
+                >
+                  ⌫ Hapus
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="col-span-2 h-10"
+                  onClick={() => setActiveNumericField(null)}
+                >
+                  Selesai
+                </Button>
+              </div>
+            </div>
+          )}
           <div className="col-span-2 space-y-1.5">
             <Label className="text-xs text-muted-foreground">Catatan Shift</Label>
             <Textarea
