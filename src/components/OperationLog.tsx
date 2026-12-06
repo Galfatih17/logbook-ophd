@@ -124,6 +124,7 @@ export function OperationLog({
   const openKeyboard = (target: KeyboardTarget) => {
     setKeyboardTarget(target);
     setKeyboardMode(target === "unit" || target === "catatan" ? "qwerty" : "numeric");
+    setKeyboardOffset({ x: 0, y: 0 });
   };
 
   const qwertyRows = [
@@ -439,7 +440,7 @@ export function OperationLog({
       </Card>
       {keyboardTarget && (
         <div
-          className="fixed bottom-3 left-1/2 z-50 w-[min(96vw,420px)] -translate-x-1/2 rounded-xl border bg-card p-2 shadow-2xl"
+          className="fixed bottom-3 left-1/2 z-50 max-h-[75vh] w-[min(96vw,420px)] -translate-x-1/2 overflow-y-auto rounded-xl border bg-card p-2 shadow-2xl"
           style={{
             transform: `translate(calc(-50% + ${keyboardOffset.x}px), ${keyboardOffset.y}px)`,
           }}
@@ -533,21 +534,23 @@ export function OperationLog({
             </div>
           ) : (
             <div className="space-y-1.5">
-              {["1 2 3 4 5 6 7 8 9 0", ...qwertyRows].map((row, index) => (
-                <div key={index} className="flex gap-1">
-                  {row.split(" ").map((key) => (
-                    <Button
-                      key={key}
-                      type="button"
-                      variant="outline"
-                      className="h-8 min-w-0 flex-1 bg-background px-1 text-sm"
-                      onClick={() => pressKeyboardKey(key)}
-                    >
-                      {key}
-                    </Button>
-                  ))}
-                </div>
-              ))}
+              {[["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"], ...qwertyRows].map(
+                (row, index) => (
+                  <div key={index} className="flex gap-1">
+                    {row.map((key) => (
+                      <Button
+                        key={key}
+                        type="button"
+                        variant="outline"
+                        className="h-8 min-w-0 flex-1 bg-background px-1 text-sm"
+                        onClick={() => pressKeyboardKey(key)}
+                      >
+                        {key}
+                      </Button>
+                    ))}
+                  </div>
+                ),
+              )}
               <div className="grid grid-cols-4 gap-1">
                 <Button
                   type="button"
