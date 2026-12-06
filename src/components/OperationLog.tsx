@@ -27,9 +27,6 @@ export type OperationLogEditRequest = {
   logId: number | null;
 };
 
-type KeyboardTarget = "unit" | "hmAwal" | "hmAkhir" | "ot" | "catatan";
-type KeyboardMode = "numeric" | "qwerty";
-
 export function monthKey(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
@@ -71,8 +68,6 @@ export function OperationLog({
   const [hmAwal, setHmAwal] = useState("");
   const [hmAkhir, setHmAkhir] = useState("");
   const [ot, setOt] = useState("");
-  const [keyboardTarget, setKeyboardTarget] = useState<KeyboardTarget | null>(null);
-  const [keyboardMode, setKeyboardMode] = useState<KeyboardMode>("numeric");
   const [catatan, setCatatan] = useState("");
   const [viewKey, setViewKey] = useState(monthKey());
 
@@ -81,56 +76,6 @@ export function OperationLog({
     return isFinite(x) ? x : 0;
   };
   const hmHari = Math.max(0, n(hmAkhir) - n(hmAwal));
-
-  const keyboardValue =
-    keyboardTarget === "unit"
-      ? unit
-      : keyboardTarget === "hmAwal"
-        ? hmAwal
-        : keyboardTarget === "hmAkhir"
-          ? hmAkhir
-          : keyboardTarget === "ot"
-            ? ot
-            : keyboardTarget === "catatan"
-              ? catatan
-              : "";
-
-  const setKeyboardValue = (value: string) => {
-    if (keyboardTarget === "unit") setUnit(value);
-    if (keyboardTarget === "hmAwal") setHmAwal(value);
-    if (keyboardTarget === "hmAkhir") setHmAkhir(value);
-    if (keyboardTarget === "ot") setOt(value);
-    if (keyboardTarget === "catatan") setCatatan(value);
-  };
-
-  const pressKeyboardKey = (key: string) => {
-    if (!keyboardTarget) return;
-    if (key === "⌫") {
-      setKeyboardValue(keyboardValue.slice(0, -1));
-      return;
-    }
-    if (key === "␠") {
-      setKeyboardValue(`${keyboardValue} `);
-      return;
-    }
-    if (keyboardMode === "numeric" && (key === "." || key === ",") && /[.,]/.test(keyboardValue)) {
-      return;
-    }
-    setKeyboardValue(keyboardValue + key);
-  };
-
-  const openKeyboard = (target: KeyboardTarget) => {
-    setKeyboardTarget(target);
-    setKeyboardMode(target === "unit" || target === "catatan" ? "qwerty" : "numeric");
-    setKeyboardOffset({ x: 0, y: 0 });
-  };
-
-  const qwertyRows = [
-    ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
-    ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
-    ["z", "x", "c", "v", "b", "n", "m"],
-  ];
-  const numericKeys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", ","];
   const [y, m, d] = date.split("-").map(Number);
   const shift = y ? getShift(kru, y, m - 1, d) : "S";
 
@@ -224,34 +169,27 @@ export function OperationLog({
           <div className="col-span-2 space-y-1.5">
             <Label className="text-xs text-muted-foreground">No Unit</Label>
             <Input
-              inputMode="none"
-              readOnly
               value={unit}
-              onFocus={() => openKeyboard("unit")}
-              onClick={() => openKeyboard("unit")}
+              onChange={(e) => setUnit(e.target.value)}
               placeholder="misal HD-105"
             />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">HM Awal</Label>
             <Input
-              type="text"
-              inputMode="none"
-              readOnly
+              type="tel"
+              inputMode="decimal"
               value={hmAwal}
-              onFocus={() => openKeyboard("hmAwal")}
-              onClick={() => openKeyboard("hmAwal")}
+              onChange={(e) => setHmAwal(e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">HM Akhir</Label>
             <Input
-              type="text"
-              inputMode="none"
-              readOnly
+              type="tel"
+              inputMode="decimal"
               value={hmAkhir}
-              onFocus={() => openKeyboard("hmAkhir")}
-              onClick={() => openKeyboard("hmAkhir")}
+              onChange={(e) => setHmAkhir(e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
@@ -263,23 +201,18 @@ export function OperationLog({
           <div className="space-y-1.5">
             <Label className="text-xs text-muted-foreground">Overtime Hari Ini (jam)</Label>
             <Input
-              type="text"
-              inputMode="none"
-              readOnly
+              type="tel"
+              inputMode="decimal"
               value={ot}
-              onFocus={() => openKeyboard("ot")}
-              onClick={() => openKeyboard("ot")}
+              onChange={(e) => setOt(e.target.value)}
             />
           </div>
           <div className="col-span-2 space-y-1.5">
             <Label className="text-xs text-muted-foreground">Catatan Shift</Label>
             <Textarea
               rows={2}
-              inputMode="none"
-              readOnly
               value={catatan}
-              onFocus={() => openKeyboard("catatan")}
-              onClick={() => openKeyboard("catatan")}
+              onChange={(e) => setCatatan(e.target.value)}
               placeholder="misal: standby hujan 2 jam, breakdown, ganti unit…"
             />
           </div>
@@ -436,126 +369,6 @@ export function OperationLog({
           </div>
         </CardContent>
       </Card>
-      {keyboardTarget && (
-        <div className="fixed inset-x-0 bottom-3 z-50 flex justify-center px-2">
-          <div
-            className="max-h-[75vh] w-full max-w-[420px] overflow-y-auto rounded-xl border bg-card p-2 shadow-2xl"
-            role="dialog"
-            aria-label="Keyboard internal"
-          >
-            <div className="mb-2 flex items-center justify-between rounded-lg bg-muted px-2 py-1.5 text-xs">
-              <span className="font-semibold">Keyboard Internal</span>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                className="h-6 px-2 text-xs"
-                onClick={() => setKeyboardTarget(null)}
-              >
-                Tutup
-              </Button>
-            </div>
-          </div>
-          <div className="mb-2 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-            <Button
-              type="button"
-              size="sm"
-              variant={keyboardMode === "qwerty" ? "default" : "ghost"}
-              onClick={() => setKeyboardMode("qwerty")}
-            >
-              QWERTY
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={keyboardMode === "numeric" ? "default" : "ghost"}
-              onClick={() => setKeyboardMode("numeric")}
-            >
-              Numeric
-            </Button>
-          </div>
-          <div className="mb-2 min-h-8 rounded-md border bg-background px-2 py-1 text-right font-mono text-sm break-all">
-            {keyboardValue || "_"}
-          </div>
-          {keyboardMode === "numeric" ? (
-            <div className="grid grid-cols-4 gap-1.5">
-              {numericKeys.map((key) => (
-                <Button
-                  key={key}
-                  type="button"
-                  variant="outline"
-                  className="h-9 bg-background text-base"
-                  onClick={() => pressKeyboardKey(key)}
-                >
-                  {key}
-                </Button>
-              ))}
-              <Button
-                type="button"
-                variant="secondary"
-                className="col-span-2 h-9"
-                onClick={() => pressKeyboardKey("⌫")}
-              >
-                ⌫ Backspace
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="col-span-2 h-9"
-                onClick={() => setKeyboardTarget(null)}
-              >
-                Selesai
-              </Button>
-            </div>
-          ) : (
-            <div className="space-y-1.5">
-              {[["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"], ...qwertyRows].map(
-                (row, index) => (
-                  <div key={index} className="flex gap-1">
-                    {row.map((key) => (
-                      <Button
-                        key={key}
-                        type="button"
-                        variant="outline"
-                        className="h-8 min-w-0 flex-1 bg-background px-1 text-sm"
-                        onClick={() => pressKeyboardKey(key)}
-                      >
-                        {key}
-                      </Button>
-                    ))}
-                  </div>
-                ),
-              )}
-              <div className="grid grid-cols-4 gap-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="col-span-2 h-8"
-                  onClick={() => pressKeyboardKey("␠")}
-                >
-                  Spasi
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="h-8"
-                  onClick={() => pressKeyboardKey("⌫")}
-                >
-                  ⌫
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="h-8"
-                  onClick={() => setKeyboardTarget(null)}
-                >
-                  Selesai
-                </Button>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }
