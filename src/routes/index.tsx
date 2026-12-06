@@ -191,6 +191,16 @@ function Index() {
     { id: "profil", label: "Profil", icon: UserRound },
   ];
 
+  if (!loaded) {
+    return (
+      <div className="app-shell bg-background text-foreground">
+        <div className="mx-auto flex min-h-full max-w-3xl items-center justify-center px-4 py-12">
+          <span className="text-sm text-muted-foreground">Memuat data…</span>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="app-shell bg-background">
       <header className="fixed inset-x-0 top-0 z-40 border-b bg-card/95 backdrop-blur">

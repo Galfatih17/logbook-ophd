@@ -119,6 +119,18 @@ function RootShell({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id">
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(() => {
+              try {
+                document.documentElement.classList.toggle(
+                  "dark",
+                  localStorage.getItem("gaji-dark") === "1",
+                );
+              } catch {}
+            })();`,
+          }}
+        />
         <HeadContent />
       </head>
       <body>
@@ -132,7 +144,13 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
-    registerServiceWorker();
+    const register = () => registerServiceWorker();
+    if ("requestIdleCallback" in window) {
+      const idleId = window.requestIdleCallback(register);
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timer = window.setTimeout(register, 1500);
+    return () => window.clearTimeout(timer);
   }, []);
 
   return (

@@ -19,7 +19,7 @@ export default defineConfig({
   vite: {
     plugins: [
       VitePWA({
-        registerType: "autoUpdate",
+        registerType: "prompt",
         injectRegister: null,
         manifest: false,
         filename: "sw.js",
@@ -30,8 +30,8 @@ export default defineConfig({
           globPatterns: ["**/*.{js,css,png,ico,svg,woff2,json}"],
           navigateFallback: null,
           cleanupOutdatedCaches: true,
-          clientsClaim: true,
-          skipWaiting: true,
+          clientsClaim: false,
+          skipWaiting: false,
           runtimeCaching: [
             {
               urlPattern: ({ request, url }) =>
