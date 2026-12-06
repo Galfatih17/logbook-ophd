@@ -149,9 +149,13 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
     const register = () => registerServiceWorker();
-    if ("requestIdleCallback" in window) {
-      const idleId = window.requestIdleCallback(register);
-      return () => window.cancelIdleCallback(idleId);
+    const idleWindow = window as Window & {
+      requestIdleCallback?: (callback: () => void) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (idleWindow.requestIdleCallback) {
+      const idleId = idleWindow.requestIdleCallback(register);
+      return () => idleWindow.cancelIdleCallback?.(idleId);
     }
     const timer = window.setTimeout(register, 1500);
     return () => window.clearTimeout(timer);

@@ -7,14 +7,11 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
 
-// CAPACITOR=1 builds a static SPA shell in .output/public for the offline Android APK.
-const isApk = process.env.CAPACITOR === "1";
 const pwaOutputDir = ".output/public";
 
 export default defineConfig({
   tanstackStart: {
     server: { entry: "server" },
-    ...(isApk ? { spa: { enabled: true } } : {}),
   },
   vite: {
     plugins: [
