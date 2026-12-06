@@ -131,6 +131,20 @@ function RootShell({ children }: { children: React.ReactNode }) {
             })();`,
           }}
         />
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `html, body {
+              margin: 0;
+              min-height: 100%;
+              background: #fbf8f0;
+              color: #30251c;
+            }
+            html.dark, html.dark body {
+              background: #202938;
+              color: #f5f7fa;
+            }`,
+          }}
+        />
         <HeadContent />
       </head>
       <body>
