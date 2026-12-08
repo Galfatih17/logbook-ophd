@@ -90,6 +90,12 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 
 Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
+## Deploy ke Netlify
+
+Repository ini memakai SSR TanStack Start dan endpoint `/api/national-holidays`, sehingga Netlify harus membangun Nitro dengan preset `netlify`. Konfigurasi tersebut sudah disimpan di `netlify.toml`.
+
+Di pengaturan site Netlify, gunakan repository ini dengan build command dari `netlify.toml`. Jika pengaturan di dashboard pernah diisi manual, pastikan publish directory adalah `dist`. Jangan memakai `.output/public` atau konfigurasi Wrangler Cloudflare untuk site Netlify.
+
 ```sh
 git clone <this-repository-url>
 cd <repository-name>
