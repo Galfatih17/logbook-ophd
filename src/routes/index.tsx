@@ -13,7 +13,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
 import {
   HardHat,
   Calculator,
@@ -25,13 +24,10 @@ import {
   CalendarDays,
   Wallet,
   UserRound,
-  RefreshCw,
 } from "lucide-react";
 import { RosterCalendar, type Cuti } from "@/components/RosterCalendar";
 import {
   OperationLog,
-  monthKey,
-  summarize,
   type LogEntry,
   type OperationLogEditRequest,
 } from "@/components/OperationLog";
@@ -92,9 +88,7 @@ function Index() {
   const [cuti, setCutiState] = useState<Cuti[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
-  const [confirmOperationImport, setConfirmOperationImport] = useState(true);
   const [loaded, setLoaded] = useState(false);
-  const [now, setNow] = useState<Date | null>(null);
 
   const set = (k: Key) => (v: string) => setForm((p) => ({ ...p, [k]: v }));
   const openOperationEditor = useCallback((date: string, logId: number | null) => {
@@ -114,26 +108,15 @@ function Index() {
       setLogsState(JSON.parse(localStorage.getItem("op-log") || "[]"));
       setCutiState(JSON.parse(localStorage.getItem("cuti-list") || "[]"));
       setHistory(JSON.parse(localStorage.getItem("gaji-riwayat") || "[]"));
-      const savedImportConfirmation = localStorage.getItem("konfirmasi-ambil-operation");
-      if (savedImportConfirmation !== null) {
-        setConfirmOperationImport(savedImportConfirmation === "true");
-      }
     } catch {
       /* ignore */
     }
-    setNow(new Date());
     setLoaded(true);
   }, []);
 
   useEffect(() => {
     if (loaded) localStorage.setItem("gaji-profil", JSON.stringify(form));
   }, [form, loaded]);
-
-  useEffect(() => {
-    if (loaded) {
-      localStorage.setItem("konfirmasi-ambil-operation", String(confirmOperationImport));
-    }
-  }, [confirmOperationImport, loaded]);
 
   const setLogs = (l: LogEntry[]) => {
     setLogsState(l);
@@ -149,7 +132,6 @@ function Index() {
   };
 
   const kru = Number(form.kru) || 24;
-  const logSum = useMemo(() => summarize(logs, now ? monthKey(now) : ""), [logs, now]);
   const preview = useMemo(() => buildPayrollResult(form), [form]);
   const autoBpjs = {
     kesehatan: Math.round(num(form.gajiPokok) * 0.01),
@@ -177,18 +159,6 @@ function Index() {
       () => document.getElementById("slip")?.scrollIntoView({ behavior: "smooth", block: "start" }),
       50,
     );
-  };
-
-  const handleImportOperationOt = () => {
-    if (
-      confirmOperationImport &&
-      !window.confirm(
-        `Ambil ${logSum.ot.toFixed(1)} jam OT dari logbook bulan ini? Nilai OT di Estimasi akan diganti.`,
-      )
-    ) {
-      return;
-    }
-    set("jamOT")(String(logSum.ot));
   };
 
   const handleExportPDF = () => {
@@ -324,27 +294,6 @@ function Index() {
 
           {tab === "gaji" && (
             <>
-              <Capsule
-                label={`Ambil data dari Operation: ${logSum.ot} jam`}
-                active={form.jamOT !== "" && num(form.jamOT) === logSum.ot}
-                onClick={handleImportOperationOt}
-              />
-              <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
-                <Label htmlFor="confirm-operation-import" className="text-xs">
-                  Konfirmasi ambil data Operation
-                </Label>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="text-[11px] text-muted-foreground">
-                    {confirmOperationImport ? "Aktif" : "Nonaktif"}
-                  </span>
-                  <Switch
-                    id="confirm-operation-import"
-                    checked={confirmOperationImport}
-                    onCheckedChange={setConfirmOperationImport}
-                    aria-label="Konfirmasi ambil data Operation"
-                  />
-                </div>
-              </div>
               <Card>
                 <CardHeader>
                   <CardTitle className="text-primary">I. Pendapatan 1: Upah dan Insentif</CardTitle>
@@ -732,27 +681,6 @@ function Index() {
         </div>
       </nav>
     </div>
-  );
-}
-
-function Capsule({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium ${active ? "border-primary bg-primary text-primary-foreground" : "border-primary/40 bg-primary/10 text-primary"}`}
-    >
-      <RefreshCw className="h-3 w-3" /> {active ? "✓ " : ""}
-      {label}
-    </button>
   );
 }
 
