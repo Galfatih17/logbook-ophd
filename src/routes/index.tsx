@@ -27,7 +27,7 @@ import {
   UserRound,
   RefreshCw,
 } from "lucide-react";
-import { RosterCalendar, countKerja, countCuti, type Cuti } from "@/components/RosterCalendar";
+import { RosterCalendar, type Cuti } from "@/components/RosterCalendar";
 import {
   OperationLog,
   monthKey,
@@ -150,9 +150,6 @@ function Index() {
 
   const kru = Number(form.kru) || 24;
   const logSum = useMemo(() => summarize(logs, now ? monthKey(now) : ""), [logs, now]);
-  const rosterKerja = now ? countKerja(kru, now.getFullYear(), now.getMonth()) : 0;
-  const rosterCuti = now ? countCuti(kru, cuti, now.getFullYear(), now.getMonth()) : 0;
-
   const preview = useMemo(() => buildPayrollResult(form), [form]);
   const autoBpjs = {
     kesehatan: Math.round(num(form.gajiPokok) * 0.01),
@@ -327,6 +324,27 @@ function Index() {
 
           {tab === "gaji" && (
             <>
+              <Capsule
+                label={`Ambil data dari Operation: ${logSum.ot} jam`}
+                active={form.jamOT !== "" && num(form.jamOT) === logSum.ot}
+                onClick={handleImportOperationOt}
+              />
+              <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
+                <Label htmlFor="confirm-operation-import" className="text-xs">
+                  Konfirmasi ambil data Operation
+                </Label>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="text-[11px] text-muted-foreground">
+                    {confirmOperationImport ? "Aktif" : "Nonaktif"}
+                  </span>
+                  <Switch
+                    id="confirm-operation-import"
+                    checked={confirmOperationImport}
+                    onCheckedChange={setConfirmOperationImport}
+                    aria-label="Konfirmasi ambil data Operation"
+                  />
+                </div>
+              </div>
               <Card>
                 <CardHeader>
                   <CardTitle className="text-primary">I. Pendapatan 1: Upah dan Insentif</CardTitle>
@@ -422,17 +440,6 @@ function Index() {
                         />
                       </Field>
                     </div>
-                    <Capsule
-                      label={`Isi dari roster: ${Math.max(0, rosterKerja - rosterCuti)} hadir + ${rosterCuti} cuti`}
-                      active={
-                        form.hadir === String(Math.max(0, rosterKerja - rosterCuti)) &&
-                        form.cuti === String(rosterCuti)
-                      }
-                      onClick={() => {
-                        set("hadir")(String(Math.max(0, rosterKerja - rosterCuti)));
-                        set("cuti")(String(rosterCuti));
-                      }}
-                    />
                   </div>
                   <Field label="Upah Kerja Lembur (jam)">
                     <Input
@@ -441,33 +448,6 @@ function Index() {
                       value={form.jamOT}
                       onChange={(e) => set("jamOT")(e.target.value)}
                     />
-                    <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
-                      <Label htmlFor="confirm-operation-import" className="text-xs">
-                        Konfirmasi ambil data Operation
-                      </Label>
-                      <div className="flex shrink-0 items-center gap-2">
-                        <span className="text-[11px] text-muted-foreground">
-                          {confirmOperationImport ? "Aktif" : "Nonaktif"}
-                        </span>
-                        <Switch
-                          id="confirm-operation-import"
-                          checked={confirmOperationImport}
-                          onCheckedChange={setConfirmOperationImport}
-                          aria-label="Konfirmasi ambil data Operation"
-                        />
-                      </div>
-                    </div>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="w-full justify-start"
-                      disabled={!logSum.list.length}
-                      onClick={handleImportOperationOt}
-                    >
-                      <RefreshCw className="mr-2 h-3.5 w-3.5" />
-                      Ambil OT dari Operation · {logSum.ot.toFixed(1)} jam
-                    </Button>
                   </Field>
                   <Field label="Upah Kerja Holiday">
                     <RupiahInput value={form.upahHoliday} onChange={set("upahHoliday")} />
