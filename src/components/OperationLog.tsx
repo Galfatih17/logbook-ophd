@@ -93,7 +93,13 @@ export function OperationLog({
   }, []);
 
   const save = () => {
-    if (!date || !hmAkhir) return;
+    if (!date) return;
+    if (!hmAwal || !hmAkhir) {
+      const shouldSave = confirm(
+        "HM belum lengkap. Tetap simpan catatan ini?\n\nAnda dapat mengedit HM awal atau HM akhir nanti melalui menu Operation.",
+      );
+      if (!shouldSave) return;
+    }
     const entry: LogEntry = {
       id: editId ?? Date.now(),
       date,
