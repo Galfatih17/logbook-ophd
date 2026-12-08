@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import {
   HardHat,
   Calculator,
@@ -91,6 +92,7 @@ function Index() {
   const [cuti, setCutiState] = useState<Cuti[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
+  const [confirmOperationImport, setConfirmOperationImport] = useState(true);
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState<Date | null>(null);
 
@@ -112,6 +114,10 @@ function Index() {
       setLogsState(JSON.parse(localStorage.getItem("op-log") || "[]"));
       setCutiState(JSON.parse(localStorage.getItem("cuti-list") || "[]"));
       setHistory(JSON.parse(localStorage.getItem("gaji-riwayat") || "[]"));
+      const savedImportConfirmation = localStorage.getItem("konfirmasi-ambil-operation");
+      if (savedImportConfirmation !== null) {
+        setConfirmOperationImport(savedImportConfirmation === "true");
+      }
     } catch {
       /* ignore */
     }
@@ -122,6 +128,12 @@ function Index() {
   useEffect(() => {
     if (loaded) localStorage.setItem("gaji-profil", JSON.stringify(form));
   }, [form, loaded]);
+
+  useEffect(() => {
+    if (loaded) {
+      localStorage.setItem("konfirmasi-ambil-operation", String(confirmOperationImport));
+    }
+  }, [confirmOperationImport, loaded]);
 
   const setLogs = (l: LogEntry[]) => {
     setLogsState(l);
@@ -168,6 +180,18 @@ function Index() {
       () => document.getElementById("slip")?.scrollIntoView({ behavior: "smooth", block: "start" }),
       50,
     );
+  };
+
+  const handleImportOperationOt = () => {
+    if (
+      confirmOperationImport &&
+      !window.confirm(
+        `Ambil ${logSum.ot.toFixed(1)} jam OT dari logbook bulan ini? Nilai OT di Estimasi akan diganti.`,
+      )
+    ) {
+      return;
+    }
+    set("jamOT")(String(logSum.ot));
   };
 
   const handleExportPDF = () => {
@@ -417,11 +441,33 @@ function Index() {
                       value={form.jamOT}
                       onChange={(e) => set("jamOT")(e.target.value)}
                     />
-                    <Capsule
-                      label={`Akumulasi logbook: ${logSum.ot} jam`}
-                      active={form.jamOT !== "" && num(form.jamOT) === logSum.ot}
-                      onClick={() => set("jamOT")(String(logSum.ot))}
-                    />
+                    <div className="flex items-center justify-between gap-3 rounded-md border px-3 py-2">
+                      <Label htmlFor="confirm-operation-import" className="text-xs">
+                        Konfirmasi ambil data Operation
+                      </Label>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="text-[11px] text-muted-foreground">
+                          {confirmOperationImport ? "Aktif" : "Nonaktif"}
+                        </span>
+                        <Switch
+                          id="confirm-operation-import"
+                          checked={confirmOperationImport}
+                          onCheckedChange={setConfirmOperationImport}
+                          aria-label="Konfirmasi ambil data Operation"
+                        />
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="w-full justify-start"
+                      disabled={!logSum.list.length}
+                      onClick={handleImportOperationOt}
+                    >
+                      <RefreshCw className="mr-2 h-3.5 w-3.5" />
+                      Ambil OT dari Operation · {logSum.ot.toFixed(1)} jam
+                    </Button>
                   </Field>
                   <Field label="Upah Kerja Holiday">
                     <RupiahInput value={form.upahHoliday} onChange={set("upahHoliday")} />
