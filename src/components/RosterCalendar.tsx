@@ -505,7 +505,7 @@ export function RosterCalendar({
                 onContextMenu={(event) => {
                   event.preventDefault();
                   cancelLongPress();
-                  openDateActions(key);
+                  if (!longPressTriggered.current) openDateActions(key);
                 }}
                 onClick={() => selectDate(key)}
                 aria-label={`${key}${hasHoliday ? ", libur nasional atau cuti bersama" : ""}${hasLog ? ", ada logbook Operation" : ""}${hasAnnotation ? ", ada catatan atau pengingat" : ""}`}
