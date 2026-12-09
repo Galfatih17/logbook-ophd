@@ -36,6 +36,7 @@ import { formatRupiah } from "@/lib/salary";
 import { kategoriTER, PTKP_STATUSES } from "@/lib/tax-rates";
 import { downloadPayrollEstimatePdf } from "@/lib/payroll-pdf";
 import { Switch } from "@/components/ui/switch";
+import { updateServiceWorker } from "@/lib/register-sw";
 import {
   buildPayrollResult,
   EMPTY_FORM as EMPTY,
@@ -130,10 +131,11 @@ function Index() {
     const distance = (event.touches[0]?.clientY ?? pullStartY.current) - pullStartY.current;
     if (distance > 0) setPullDistance(Math.min(distance * 0.45, 84));
   };
-  const handlePullEnd = () => {
+  const handlePullEnd = async () => {
     if (pullDistance >= 56 && !refreshing) {
       setRefreshing(true);
       loadStoredData();
+      await updateServiceWorker();
       window.setTimeout(() => setRefreshing(false), 500);
     }
     pullStartY.current = null;

@@ -63,3 +63,25 @@ export async function registerServiceWorker() {
     console.warn("SW registration failed", e);
   }
 }
+
+export async function updateServiceWorker(): Promise<boolean> {
+  if (typeof window === "undefined" || !("serviceWorker" in navigator)) return false;
+
+  try {
+    const registration = await navigator.serviceWorker.getRegistration("/");
+    if (!registration) return false;
+
+    await registration.update();
+    const waiting = registration.waiting;
+    if (!waiting) return false;
+
+    navigator.serviceWorker.addEventListener("controllerchange", () => window.location.reload(), {
+      once: true,
+    });
+    waiting.postMessage({ type: "SKIP_WAITING" });
+    return true;
+  } catch (error) {
+    console.warn("Service worker update failed", error);
+    return false;
+  }
+}
