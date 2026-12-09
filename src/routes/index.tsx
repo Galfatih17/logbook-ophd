@@ -448,13 +448,25 @@ function Index() {
                       </Field>
                     </div>
                   </div>
-                  <Field label="Upah Kerja Lembur (jam)">
-                    <Input
-                      type="number"
-                      min="0"
-                      value={form.jamOT}
-                      onChange={(e) => set("jamOT")(e.target.value)}
-                    />
+                  <Field label="Upah Kerja Lembur">
+                    <div className="grid grid-cols-2 gap-3">
+                      <Field label="Jumlah jam lembur">
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.1"
+                          value={form.jamOT}
+                          onChange={(e) => set("jamOT")(e.target.value)}
+                        />
+                      </Field>
+                      <Field label="Nilai otomatis">
+                        <RupiahInput
+                          value={String(preview.overtime)}
+                          onChange={() => undefined}
+                          disabled
+                        />
+                      </Field>
+                    </div>
                   </Field>
                   <Field label="Upah Kerja Holiday">
                     <RupiahInput value={form.upahHoliday} onChange={set("upahHoliday")} />
