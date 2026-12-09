@@ -155,6 +155,9 @@
 
 /* Hide the Netlify badge injected by the hosting server. */
 #netlify-badge,
-.netlify-badge {
+.netlify-badge,
+#nl-badge-frame,
+#nl-hud-frame,
+iframe[title="Powered by Netlify"] {
   display: none !important;
 }
