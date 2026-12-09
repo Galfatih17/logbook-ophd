@@ -468,24 +468,6 @@ function Index() {
                       </Field>
                     </div>
                   </Field>
-                  <Field label="Upah Kerja Holiday">
-                    <RupiahInput value={form.upahHoliday} onChange={set("upahHoliday")} />
-                  </Field>
-                  <Field label="Insentif Kehadiran">
-                    <RupiahInput
-                      value={form.insentifKehadiran}
-                      onChange={set("insentifKehadiran")}
-                    />
-                  </Field>
-                  <Field label="Insentif Safety">
-                    <RupiahInput value={form.insentifSafety} onChange={set("insentifSafety")} />
-                  </Field>
-                  <Field label="Insentif Safety Captain">
-                    <RupiahInput
-                      value={form.insentifSafetyCaptain}
-                      onChange={set("insentifSafetyCaptain")}
-                    />
-                  </Field>
                   <Field label="Insentif Kinerja">
                     <div className="grid grid-cols-[1fr_2fr] gap-3">
                       <Field label="Jumlah HM">
@@ -505,6 +487,24 @@ function Index() {
                         />
                       </Field>
                     </div>
+                  </Field>
+                  <Field label="Upah Kerja Holiday">
+                    <RupiahInput value={form.upahHoliday} onChange={set("upahHoliday")} />
+                  </Field>
+                  <Field label="Insentif Kehadiran">
+                    <RupiahInput
+                      value={form.insentifKehadiran}
+                      onChange={set("insentifKehadiran")}
+                    />
+                  </Field>
+                  <Field label="Insentif Safety">
+                    <RupiahInput value={form.insentifSafety} onChange={set("insentifSafety")} />
+                  </Field>
+                  <Field label="Insentif Safety Captain">
+                    <RupiahInput
+                      value={form.insentifSafetyCaptain}
+                      onChange={set("insentifSafetyCaptain")}
+                    />
                   </Field>
                   <Field label="Insentif Best Operator / Pengawas">
                     <RupiahInput
