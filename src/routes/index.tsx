@@ -475,7 +475,24 @@ function Index() {
                     />
                   </Field>
                   <Field label="Insentif Kinerja">
-                    <RupiahInput value={form.insentifKinerja} onChange={set("insentifKinerja")} />
+                    <div className="grid grid-cols-2 gap-3">
+                      <Field label="Jumlah HM">
+                        <Input
+                          type="number"
+                          min="0"
+                          step="0.1"
+                          value={form.hmInsentifKinerja}
+                          onChange={(e) => set("hmInsentifKinerja")(e.target.value)}
+                        />
+                      </Field>
+                      <Field label="Nilai otomatis">
+                        <RupiahInput
+                          value={String(preview.insentifKinerja)}
+                          onChange={() => undefined}
+                          disabled
+                        />
+                      </Field>
+                    </div>
                   </Field>
                   <Field label="Insentif Best Operator / Pengawas">
                     <RupiahInput
@@ -761,10 +778,12 @@ function RupiahInput({
   value,
   onChange,
   placeholder = "0",
+  disabled = false,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
+  disabled?: boolean;
 }) {
   return (
     <div className="relative">
@@ -776,6 +795,7 @@ function RupiahInput({
         inputMode="numeric"
         pattern="[0-9]*"
         className="pl-9 tabular-nums"
+        disabled={disabled}
         value={value ? Number(value).toLocaleString("id-ID") : ""}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
         placeholder={placeholder}

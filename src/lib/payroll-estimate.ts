@@ -1,4 +1,5 @@
 import { getTarifTER, PTKP_STATUSES, type PtkpStatus } from "@/lib/tax-rates";
+import { calcInsentifKinerja } from "@/lib/salary";
 
 export const PROFILE_KEYS = [
   "nama",
@@ -28,6 +29,7 @@ export const MONTHLY_KEYS = [
   "insentifKehadiran",
   "insentifSafety",
   "insentifSafetyCaptain",
+  "hmInsentifKinerja",
   "insentifKinerja",
   "insentifBestOperator",
   "insentifLoadingLumpur",
@@ -126,6 +128,17 @@ export function buildPayrollResult(form: PayrollForm) {
   const hadir = value("hadir");
   const cuti = value("cuti");
   const jamOT = value("jamOT");
+  const hmInsentifKinerja = value("hmInsentifKinerja");
+  const totalAbsensi =
+    value("sakitS1") +
+    value("sakitS2") +
+    value("mangkir") +
+    value("izinBerupah") +
+    value("izinTanpaUpah") +
+    value("karantina") +
+    value("skorsing");
+  const insentifKinerja =
+    hmInsentifKinerja > 0 ? calcInsentifKinerja(hmInsentifKinerja, totalAbsensi).total : 0;
   const dailyAllowance = (hadir + cuti) * uangHadirPerHari;
   const overtime = gajiPokok && jamOT ? (gajiPokok / 173) * jamOT : 0;
 
@@ -138,7 +151,7 @@ export function buildPayrollResult(form: PayrollForm) {
     { label: "Insentif Kehadiran", value: value("insentifKehadiran") },
     { label: "Insentif Safety", value: value("insentifSafety") },
     { label: "Insentif Safety Captain", value: value("insentifSafetyCaptain") },
-    { label: "Insentif Kinerja", value: value("insentifKinerja") },
+    { label: "Insentif Kinerja", value: insentifKinerja },
     { label: "Insentif Best Operator / Pengawas", value: value("insentifBestOperator") },
     { label: "Insentif Loading Lumpur", value: value("insentifLoadingLumpur") },
     { label: "Adjustment", value: value("adjustment") },
@@ -273,6 +286,9 @@ export function buildPayrollResult(form: PayrollForm) {
     hadir,
     cuti,
     jamOT,
+    hmInsentifKinerja,
+    totalAbsensi,
+    insentifKinerja,
     dailyAllowance,
     overtime,
     income1Lines,
