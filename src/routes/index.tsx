@@ -450,7 +450,7 @@ function Index() {
                   </div>
                   <Field label="Upah Kerja Lembur">
                     <div className="grid grid-cols-[1fr_2fr] gap-3">
-                      <Field label="Jumlah jam lembur">
+                      <Field label="Jam lembur">
                         <Input
                           type="number"
                           min="0"
