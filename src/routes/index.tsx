@@ -449,7 +449,7 @@ function Index() {
                     </div>
                   </div>
                   <Field label="Upah Kerja Lembur">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-[1fr_2fr] gap-3">
                       <Field label="Jumlah jam lembur">
                         <Input
                           type="number"
@@ -461,7 +461,7 @@ function Index() {
                       </Field>
                       <Field label="Nilai otomatis">
                         <RupiahInput
-                          value={String(preview.overtime)}
+                          value={String(Math.round(preview.overtime))}
                           onChange={() => undefined}
                           disabled
                         />
@@ -487,7 +487,7 @@ function Index() {
                     />
                   </Field>
                   <Field label="Insentif Kinerja">
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-[1fr_2fr] gap-3">
                       <Field label="Jumlah HM">
                         <Input
                           type="number"
@@ -499,7 +499,7 @@ function Index() {
                       </Field>
                       <Field label="Nilai otomatis">
                         <RupiahInput
-                          value={String(preview.insentifKinerja)}
+                          value={String(Math.round(preview.insentifKinerja))}
                           onChange={() => undefined}
                           disabled
                         />
