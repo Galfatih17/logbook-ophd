@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,6 +24,7 @@ import {
   CalendarDays,
   Wallet,
   UserRound,
+  RefreshCw,
 } from "lucide-react";
 import { RosterCalendar, type Cuti } from "@/components/RosterCalendar";
 import {
@@ -34,6 +35,7 @@ import {
 import { formatRupiah } from "@/lib/salary";
 import { kategoriTER, PTKP_STATUSES } from "@/lib/tax-rates";
 import { downloadPayrollEstimatePdf } from "@/lib/payroll-pdf";
+import { Switch } from "@/components/ui/switch";
 import {
   buildPayrollResult,
   EMPTY_FORM as EMPTY,
@@ -89,6 +91,10 @@ function Index() {
   const [result, setResult] = useState<Result | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [pullToRefreshEnabled, setPullToRefreshEnabled] = useState(true);
+  const [pullDistance, setPullDistance] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const pullStartY = useRef<number | null>(null);
 
   const set = (k: Key) => (v: string) => setForm((p) => ({ ...p, [k]: v }));
   const openOperationEditor = useCallback((date: string, logId: number | null) => {
@@ -108,10 +114,35 @@ function Index() {
       setLogsState(JSON.parse(localStorage.getItem("op-log") || "[]"));
       setCutiState(JSON.parse(localStorage.getItem("cuti-list") || "[]"));
       setHistory(JSON.parse(localStorage.getItem("gaji-riwayat") || "[]"));
+      setPullToRefreshEnabled(localStorage.getItem("pull-to-refresh") !== "false");
     } catch {
       /* ignore */
     }
   }, []);
+
+  const handlePullStart = (event: React.TouchEvent<HTMLElement>) => {
+    if (!pullToRefreshEnabled || event.currentTarget.scrollTop > 0) return;
+    pullStartY.current = event.touches[0]?.clientY ?? null;
+  };
+  const handlePullMove = (event: React.TouchEvent<HTMLElement>) => {
+    if (!pullToRefreshEnabled || pullStartY.current === null || event.currentTarget.scrollTop > 0)
+      return;
+    const distance = (event.touches[0]?.clientY ?? pullStartY.current) - pullStartY.current;
+    if (distance > 0) setPullDistance(Math.min(distance * 0.45, 84));
+  };
+  const handlePullEnd = () => {
+    if (pullDistance >= 56 && !refreshing) {
+      setRefreshing(true);
+      loadStoredData();
+      window.setTimeout(() => setRefreshing(false), 500);
+    }
+    pullStartY.current = null;
+    setPullDistance(0);
+  };
+  const setPullToRefresh = (enabled: boolean) => {
+    setPullToRefreshEnabled(enabled);
+    localStorage.setItem("pull-to-refresh", String(enabled));
+  };
 
   useEffect(() => {
     loadStoredData();
@@ -215,7 +246,25 @@ function Index() {
         </div>
       </header>
 
-      <main className="app-scroll h-full space-y-6 px-4 pb-28 pt-24">
+      <main
+        className="app-scroll h-full space-y-6 px-4 pb-28 pt-24"
+        onTouchStart={handlePullStart}
+        onTouchMove={handlePullMove}
+        onTouchEnd={handlePullEnd}
+        onTouchCancel={handlePullEnd}
+      >
+        <div
+          className="flex items-center justify-center overflow-hidden text-xs text-muted-foreground transition-[height] duration-150"
+          style={{ height: pullDistance }}
+          aria-live="polite"
+        >
+          <RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+          {refreshing
+            ? "Menyegarkan data…"
+            : pullDistance >= 56
+              ? "Lepaskan untuk refresh"
+              : "Tarik untuk refresh"}
+        </div>
         <div className="mx-auto max-w-3xl space-y-6">
           {tab === "op" && (
             <OperationLog
@@ -304,6 +353,19 @@ function Index() {
                 <Field label="Tunjangan Tidak Tetap / hari">
                   <RupiahInput value={form.uangHadir} onChange={set("uangHadir")} />
                 </Field>
+                <div className="flex items-center justify-between gap-4 rounded-md border bg-muted/30 p-3 sm:col-span-2">
+                  <div>
+                    <div className="text-sm font-medium">Pull to Refresh</div>
+                    <p className="text-xs text-muted-foreground">
+                      Tarik layar dari posisi paling atas untuk menyegarkan data tanpa reload.
+                    </p>
+                  </div>
+                  <Switch
+                    checked={pullToRefreshEnabled}
+                    onCheckedChange={setPullToRefresh}
+                    aria-label="Aktifkan Pull to Refresh"
+                  />
+                </div>
               </CardContent>
             </Card>
           )}
