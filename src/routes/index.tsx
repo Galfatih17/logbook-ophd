@@ -426,6 +426,12 @@ function Index() {
                   <Field label="Insentif Safety">
                     <RupiahInput value={form.insentifSafety} onChange={set("insentifSafety")} />
                   </Field>
+                  <Field label="Insentif Safety Captain">
+                    <RupiahInput
+                      value={form.insentifSafetyCaptain}
+                      onChange={set("insentifSafetyCaptain")}
+                    />
+                  </Field>
                   <Field label="Insentif Kinerja">
                     <RupiahInput value={form.insentifKinerja} onChange={set("insentifKinerja")} />
                   </Field>
