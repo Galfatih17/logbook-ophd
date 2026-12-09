@@ -7,7 +7,7 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { VitePWA } from "vite-plugin-pwa";
 
-const pwaOutputDir = ".output/public";
+const pwaOutputDir = process.env.NITRO_PRESET === "netlify" ? "dist" : ".output/public";
 
 export default defineConfig({
   tanstackStart: {

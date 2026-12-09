@@ -80,6 +80,15 @@ function num(v: string): number {
   return parsePayrollNumber(v);
 }
 
+function readStoredJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function Index() {
   const [tab, setTab] = useState<Tab>("op");
   const [form, setForm] = useState<Form>(EMPTY);
@@ -103,19 +112,22 @@ function Index() {
   const clearOperationEditRequest = useCallback(() => setOperationEditRequest(null), []);
 
   const loadStoredData = useCallback(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem("gaji-profil") || "{}");
-      const p = saved && typeof saved === "object" ? (saved as Record<string, unknown>) : {};
-      const legacyKru = localStorage.getItem("roster-kru");
-      if (p.tunjanganUangHadir && !p.uangHadir) p.uangHadir = p.tunjanganUangHadir;
-      if (legacyKru && !p.kru) p.kru = legacyKru;
-      setForm(migratePayrollForm(p));
-      setLogsState(JSON.parse(localStorage.getItem("op-log") || "[]"));
-      setCutiState(JSON.parse(localStorage.getItem("cuti-list") || "[]"));
-      setHistory(JSON.parse(localStorage.getItem("gaji-riwayat") || "[]"));
-    } catch {
-      /* ignore */
-    }
+    const saved = readStoredJson<unknown>("gaji-profil", {});
+    const p =
+      saved && typeof saved === "object" && !Array.isArray(saved)
+        ? { ...(saved as Record<string, unknown>) }
+        : {};
+    const legacyKru = localStorage.getItem("roster-kru");
+    if (p.tunjanganUangHadir && !p.uangHadir) p.uangHadir = p.tunjanganUangHadir;
+    if (legacyKru && !p.kru) p.kru = legacyKru;
+    setForm(migratePayrollForm(p));
+
+    const logs = readStoredJson<unknown>("op-log", []);
+    const cuti = readStoredJson<unknown>("cuti-list", []);
+    const historyItems = readStoredJson<unknown>("gaji-riwayat", []);
+    setLogsState(Array.isArray(logs) ? (logs as LogEntry[]) : []);
+    setCutiState(Array.isArray(cuti) ? (cuti as Cuti[]) : []);
+    setHistory(Array.isArray(historyItems) ? (historyItems as HistoryItem[]) : []);
   }, []);
 
   const handlePullStart = (event: React.TouchEvent<HTMLElement>) => {
