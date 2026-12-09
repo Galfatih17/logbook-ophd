@@ -97,7 +97,7 @@ function Index() {
   }, []);
   const clearOperationEditRequest = useCallback(() => setOperationEditRequest(null), []);
 
-  useEffect(() => {
+  const loadStoredData = useCallback(() => {
     try {
       const saved = JSON.parse(localStorage.getItem("gaji-profil") || "{}");
       const p = saved && typeof saved === "object" ? (saved as Record<string, unknown>) : {};
@@ -111,8 +111,24 @@ function Index() {
     } catch {
       /* ignore */
     }
-    setLoaded(true);
   }, []);
+
+  useEffect(() => {
+    loadStoredData();
+    setLoaded(true);
+  }, [loadStoredData]);
+
+  useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") loadStoredData();
+    };
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+    window.addEventListener("pageshow", refreshWhenVisible);
+    return () => {
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+      window.removeEventListener("pageshow", refreshWhenVisible);
+    };
+  }, [loadStoredData]);
 
   useEffect(() => {
     if (loaded) localStorage.setItem("gaji-profil", JSON.stringify(form));
