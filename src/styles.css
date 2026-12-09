@@ -152,3 +152,9 @@
 #lovable-badge {
   display: none !important;
 }
+
+/* Hide the Netlify badge injected by the hosting server. */
+#netlify-badge,
+.netlify-badge {
+  display: none !important;
+}
