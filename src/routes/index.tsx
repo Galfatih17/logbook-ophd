@@ -35,7 +35,6 @@ import {
 import { formatRupiah } from "@/lib/salary";
 import { kategoriTER, PTKP_STATUSES } from "@/lib/tax-rates";
 import { downloadPayrollEstimatePdf } from "@/lib/payroll-pdf";
-import { Switch } from "@/components/ui/switch";
 import { updateServiceWorker } from "@/lib/register-sw";
 import {
   buildPayrollResult,
@@ -92,7 +91,6 @@ function Index() {
   const [result, setResult] = useState<Result | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [loaded, setLoaded] = useState(false);
-  const [pullToRefreshEnabled, setPullToRefreshEnabled] = useState(true);
   const [pullDistance, setPullDistance] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const pullStartY = useRef<number | null>(null);
@@ -115,19 +113,17 @@ function Index() {
       setLogsState(JSON.parse(localStorage.getItem("op-log") || "[]"));
       setCutiState(JSON.parse(localStorage.getItem("cuti-list") || "[]"));
       setHistory(JSON.parse(localStorage.getItem("gaji-riwayat") || "[]"));
-      setPullToRefreshEnabled(localStorage.getItem("pull-to-refresh") !== "false");
     } catch {
       /* ignore */
     }
   }, []);
 
   const handlePullStart = (event: React.TouchEvent<HTMLElement>) => {
-    if (!pullToRefreshEnabled || event.currentTarget.scrollTop > 0) return;
+    if (event.currentTarget.scrollTop > 0) return;
     pullStartY.current = event.touches[0]?.clientY ?? null;
   };
   const handlePullMove = (event: React.TouchEvent<HTMLElement>) => {
-    if (!pullToRefreshEnabled || pullStartY.current === null || event.currentTarget.scrollTop > 0)
-      return;
+    if (pullStartY.current === null || event.currentTarget.scrollTop > 0) return;
     const distance = (event.touches[0]?.clientY ?? pullStartY.current) - pullStartY.current;
     if (distance > 0) setPullDistance(Math.min(distance * 0.45, 84));
   };
@@ -141,11 +137,6 @@ function Index() {
     pullStartY.current = null;
     setPullDistance(0);
   };
-  const setPullToRefresh = (enabled: boolean) => {
-    setPullToRefreshEnabled(enabled);
-    localStorage.setItem("pull-to-refresh", String(enabled));
-  };
-
   useEffect(() => {
     loadStoredData();
     setLoaded(true);
@@ -355,19 +346,6 @@ function Index() {
                 <Field label="Tunjangan Tidak Tetap / hari">
                   <RupiahInput value={form.uangHadir} onChange={set("uangHadir")} />
                 </Field>
-                <div className="flex items-center justify-between gap-4 rounded-md border bg-muted/30 p-3 sm:col-span-2">
-                  <div>
-                    <div className="text-sm font-medium">Pull to Refresh</div>
-                    <p className="text-xs text-muted-foreground">
-                      Tarik layar dari posisi paling atas untuk menyegarkan data tanpa reload.
-                    </p>
-                  </div>
-                  <Switch
-                    checked={pullToRefreshEnabled}
-                    onCheckedChange={setPullToRefresh}
-                    aria-label="Aktifkan Pull to Refresh"
-                  />
-                </div>
               </CardContent>
             </Card>
           )}
